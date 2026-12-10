@@ -1,0 +1,36 @@
+# v から始まるタグを push すると、zip を作って GitHub Release を公開する。
+# 公開された Release を各サイトの plugin-update-checker が見つけ、wp-admin に更新通知が出る。
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: バージョン番号の一致を確認
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          HEADER=$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' sc-acf-extra.php | sed -E 's/.*Version:[[:space:]]*//' | tr -d '[:space:]')
+          CONST=$(grep -m1 "SC_ACF_EXTRA_VERSION'" sc-acf-extra.php | sed -E "s/.*'([0-9][0-9.]*)'.*/\1/")
+          STABLE=$(grep -m1 -i '^Stable tag:' readme.txt | sed -E 's/^[^:]*:[[:space:]]*//' | tr -d '[:space:]')
+          echo "tag=$TAG header=$HEADER const=$CONST stable=$STABLE"
+          if [ "$TAG" != "$HEADER" ] || [ "$TAG" != "$CONST" ] || [ "$TAG" != "$STABLE" ]; then
+            echo "::error::タグ・Version ヘッダー・SC_ACF_EXTRA_VERSION・readme.txt の Stable tag をそろえてください"
+            exit 1
+          fi
+
+      - name: zip を作成(中のフォルダ名は sc-acf-extra)
+        run: git archive --format=zip --prefix=sc-acf-extra/ -o sc-acf-extra.zip HEAD -- . ':(exclude).github'
+
+      - name: Release を公開
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" sc-acf-extra.zip --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

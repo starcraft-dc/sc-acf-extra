@@ -24,6 +24,18 @@ wp plugin activate sc-acf-extra
 
 [Releases](https://github.com/starcraft-dc/sc-acf-extra/releases) から最新タグの ZIP をダウンロードして wp-admin の「プラグイン → 新規追加 → プラグインのアップロード」で導入。
 
+## リリース手順(チーム向け)
+
+1. `sc-acf-extra.php` の `Version:` と `SC_ACF_EXTRA_VERSION`、`readme.txt` の `Stable tag` を同じ番号に上げ、`== Changelog ==` に 1 行追記
+2. main に push したあと、同じ番号のタグを push
+
+```bash
+git tag v0.6.5 && git push origin v0.6.5
+```
+
+→ GitHub Actions が `sc-acf-extra.zip` を作って Release を公開します(番号がそろっていないと止まります)。
+→ 導入済みサイトの wp-admin に「更新があります」が出ます(v0.6.1 以降のサイト。v0.5.x は zip の手動アップロードが 1 回必要)。
+
 ## 使い方
 
 プラグインを有効化すると、ACF のフィールドタイプセレクタに **「SC Repeater」** と **「SC Flexible Content」** が追加されます。
