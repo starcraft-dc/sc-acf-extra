@@ -80,6 +80,12 @@
 	margin: 0;
 }
 
+/* Layout: block / row. Every sub-field sits in one cell and ACF's own
+   `.acf-fields` styles draw the label above (-top) or on the left (-left). */
+.sc-repeater-table td.sc-repeater-fields {
+	padding: 0;
+}
+
 /* Sub-fields manager (field-group edit screen) */
 
 /* Make every input/select inside the sub-fields table fill its cell. */
@@ -104,6 +110,17 @@
 .sc-sub-fields-row[data-type="image"] .sc-sub-fields-image-only,
 .sc-sub-fields-row[data-type="textarea"] .sc-sub-fields-textarea-only {
 	display: block !important;
+}
+
+/* Nested sub-fields list: only for row types that hold their own sub-fields. */
+.sc-sub-fields-nested-only {
+	display: none;
+	margin-top: 8px;
+}
+
+.sc-sub-fields-row[data-type="sc_repeater"] > td > .sc-sub-fields-nested-only,
+.sc-sub-fields-row[data-type="group"] > td > .sc-sub-fields-nested-only {
+	display: block;
 }
 
 .sc-sub-fields-inline-label {

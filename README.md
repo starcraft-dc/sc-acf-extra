@@ -144,6 +144,8 @@ ACF 標準の `have_rows()` / `the_sub_field()` / `get_row_layout()` がその�
 
 text / textarea / url / number / image
 
+SC Repeater のサブフィールドには、加えて **リピーター (入れ子)** と **グループ** も置けます (v0.6.5)。保存形式は ACF Pro の入れ子 Repeater / Repeater 内 Group と同じです。SC Flexible Content のレイアウト内は上の 5 種類のみ。
+
 > 画像は `return_format` (`array` / `url` / `id`)、テキストエリアは `new_lines` (`wpautop` / `br` / なし) を指定可。
 
 ## ロードマップ

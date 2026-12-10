@@ -4,7 +4,7 @@ Tags: acf, advanced-custom-fields, repeater, custom-fields
 Requires at least: 5.8
 Tested up to: 6.5
 Requires PHP: 7.4
-Stable tag: 0.6.4
+Stable tag: 0.6.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,14 @@ starcraft-n が制作・運用する WordPress 案件のために作られた、
 3. ACF (無料版) が有効化されていることを確認してください。
 
 == Changelog ==
+
+= 0.6.5 =
+* New: SC Repeater のサブフィールドに「リピーター (入れ子)」と「グループ」を置けるようにした。保存形式は ACF Pro と同じ (`<repeater>_<i>_<sub>_<j>_<child>` / `<repeater>_<i>_<group>_<child>`) なので、ACF Pro の入れ子 Repeater・Repeater 内 Group のデータは、フィールドのタイプを sc_repeater に替えれば値を入れ直さずに読める。`have_rows()` / `get_sub_field()` の入れ子ループも、`get_field()` の配列もそのまま使える。
+* New: フィールドグループ編集画面のサブフィールド一覧で、タイプが「リピーター (入れ子)」「グループ」の行に、その中のサブフィールド一覧を表示 (2 段まで)。PHP から登録する場合は段数の制限なし。
+* New: SC Repeater に「レイアウト」設定 (表 / ブロック / 行) を追加。編集画面でのサブフィールドの並べ方を ACF Pro の Repeater と同じ 3 種類から選べる。入れ子のリピーター・グループにも個別に設定できる。未設定のフィールドは今までどおり「表」。
+* New: `update_field()` で、行をサブフィールドの name をキーにした配列でも渡せるようにした (これまでは key のみ)。
+* Fix: 行を減らして保存したとき・親の行ごと消したときに、入れ子の中の行のメタデータも一緒に削除する (`delete_value` を追加)。
+* Note: SC Flexible Content のレイアウト内サブフィールドは今までどおり text / textarea / url / number / image のみ。
 
 = 0.6.4 =
 * Fix: 「行を追加」 / レイアウト追加で新しく増やした行の `id` と `label[for]` が `acf-field_xxx-__index__-field_yyy` のまま残り採番されない不具合を修正 (Repeater / Flexible Content 共通)。原因は PHP 側がテンプレート行を描画する際、`name` は `acf[field_xxx][__INDEX__][field_yyy]` と大文字のまま出力されるのに対し、`id` / `for` は ACF の `acf_idify()` が `strtolower()` を通すため `__index__` と小文字化されていたこと。JS 側は大文字の `__INDEX__` しか置換対象にしていなかったため、`name` だけが正しく採番され `id` / `for` が取り残されていた。`reindex()` の正規表現とテンプレート展開を大文字・小文字の両方にマッチするよう変更し、あわせて `idPrefix` の生成を `acf_idify()` と同じ (小文字化してからハイフン化) 実装に揃えた。

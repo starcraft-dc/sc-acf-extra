@@ -47,7 +47,28 @@
 				var forAttr = $el.attr('for');
 				if (forAttr) $el.attr('for', forAttr.replace(idPattern, '$1-' + i));
 			});
+
+			// Nested repeaters: their input prefix carries this row's index too,
+			// so move it along, then let each one renumber its own rows.
+			var $nested = $row.find('.sc-repeater');
+			$nested.each(function () {
+				var $n = $(this);
+				var nestedPrefix = $n.attr('data-input-prefix');
+				if (nestedPrefix) $n.attr('data-input-prefix', nestedPrefix.replace(bracketPattern, '$1[' + i + ']'));
+			});
+			$nested.filter(function () {
+				return $(this).parent().closest('.sc-repeater-row')[0] === $row[0];
+			}).each(function () { reindex($(this)); });
 		});
+	}
+
+	// Renumber from the outermost repeater down. A row added to a nested
+	// repeater comes from a <template> that may still carry an outdated index
+	// of an outer row (templates are not rewritten when outer rows move), so
+	// the outer levels have to be rewritten before the nested one.
+	function reindexAll($wrapper) {
+		var $outer = $wrapper.parents('.sc-repeater');
+		reindex($outer.length ? $outer.last() : $wrapper);
 	}
 
 	function rowCount($wrapper) {
@@ -64,7 +85,7 @@
 		var nextIndex = rowCount($wrapper);
 		var html = template.replace(/__INDEX__/gi, nextIndex);
 		$wrapper.find('> .sc-repeater-table > tbody').append(html);
-		reindex($wrapper);
+		reindexAll($wrapper);
 
 		// Let ACF wire up any complex sub-field types (image, select2, etc).
 		if (typeof acf !== 'undefined' && acf.do_action) {
@@ -78,7 +99,7 @@
 		var min = parseInt($wrapper.data('min'), 10) || 0;
 		if (rowCount($wrapper) <= min) return;
 		$(this).closest('.sc-repeater-row').remove();
-		reindex($wrapper);
+		reindexAll($wrapper);
 	});
 
 	// Drag-to-sort. Idempotent — guards against double-init when ACF re-fires
@@ -107,7 +128,7 @@
 				});
 				return $helper;
 			},
-			update: function () { reindex($wrapper); }
+			update: function () { reindexAll($wrapper); }
 		});
 	}
 

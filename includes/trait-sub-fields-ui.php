@@ -26,13 +26,26 @@ trait SC_Sub_Fields_UI {
 	 *
 	 * @return array<string,string> Slug => translated label.
 	 */
-	protected function sc_get_supported_sub_field_types() {
+	protected function sc_get_supported_sub_field_types( $depth = 0 ) {
 		return array(
 			'text'     => __( 'テキスト', 'sc-acf-extra' ),
 			'textarea' => __( 'テキストエリア', 'sc-acf-extra' ),
 			'url'      => __( 'URL', 'sc-acf-extra' ),
 			'number'   => __( '数値', 'sc-acf-extra' ),
 			'image'    => __( '画像', 'sc-acf-extra' ),
+		);
+	}
+
+	/**
+	 * Row layouts on edit screens (same three as ACF's Repeater / Group).
+	 *
+	 * @return array<string,string> Slug => translated label.
+	 */
+	protected function sc_get_layout_choices() {
+		return array(
+			'table' => __( '表 (横並び)', 'sc-acf-extra' ),
+			'block' => __( 'ブロック (縦並び)', 'sc-acf-extra' ),
+			'row'   => __( '行 (ラベルを左)', 'sc-acf-extra' ),
 		);
 	}
 
@@ -48,8 +61,6 @@ trait SC_Sub_Fields_UI {
 	 * @param string $description      Helper text shown under the heading.
 	 */
 	protected function sc_render_sub_fields_block( $container_prefix, $sub_fields, $parent_key, $label_text, $description ) {
-		$types      = $this->sc_get_supported_sub_field_types();
-		$sub_fields = is_array( $sub_fields ) ? $sub_fields : array();
 		?>
 		<div class="acf-field" data-name="sub_fields" data-type="sc_sub_fields">
 			<div class="acf-label">
@@ -57,6 +68,27 @@ trait SC_Sub_Fields_UI {
 				<p class="description"><?php echo esc_html( $description ); ?></p>
 			</div>
 			<div class="acf-input">
+				<?php $this->sc_render_sub_fields_manager( $container_prefix, $sub_fields, $parent_key, 0 ); ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the sub-fields table itself (rows + add button + JS row template).
+	 *
+	 * Called once per list: the top-level list of a field / layout, and again
+	 * inside each row whose type holds its own sub-fields (nested repeater, group).
+	 *
+	 * @param string $container_prefix Path leading up to (but not including) the sub_fields container.
+	 * @param array  $sub_fields       Existing sub-fields config (may be empty).
+	 * @param string $parent_key       Field key of the immediate parent (for sub-field key generation).
+	 * @param int    $depth            Nesting level of this list (0 = top level).
+	 */
+	protected function sc_render_sub_fields_manager( $container_prefix, $sub_fields, $parent_key, $depth ) {
+		$types      = $this->sc_get_supported_sub_field_types( $depth );
+		$sub_fields = is_array( $sub_fields ) ? $sub_fields : array();
+		?>
 				<div class="sc-sub-fields" data-parent-key="<?php echo esc_attr( $parent_key ); ?>">
 					<table class="widefat sc-sub-fields-table">
 						<thead>
@@ -69,7 +101,7 @@ trait SC_Sub_Fields_UI {
 						</thead>
 						<tbody>
 							<?php foreach ( $sub_fields as $i => $sub ) : ?>
-								<?php $this->sc_render_sub_field_row( $container_prefix, $i, $sub, $types ); ?>
+								<?php $this->sc_render_sub_field_row( $container_prefix, $i, $sub, $types, $depth ); ?>
 							<?php endforeach; ?>
 						</tbody>
 						<tfoot>
@@ -80,10 +112,8 @@ trait SC_Sub_Fields_UI {
 							</tr>
 						</tfoot>
 					</table>
-					<template class="sc-sub-fields-row-template"><?php $this->sc_render_sub_field_row( $container_prefix, '__INDEX__', array(), $types ); ?></template>
+					<template class="sc-sub-fields-row-template"><?php $this->sc_render_sub_field_row( $container_prefix, '__INDEX__', array(), $types, $depth ); ?></template>
 				</div>
-			</div>
-		</div>
 		<?php
 	}
 
@@ -94,14 +124,17 @@ trait SC_Sub_Fields_UI {
 	 * @param int|string $index            Row index, or '__INDEX__' for the JS template.
 	 * @param array      $sub              Existing sub-field data.
 	 * @param array      $types            Slug => label of selectable types.
+	 * @param int        $depth            Nesting level of the list this row belongs to (0 = top level).
 	 */
-	protected function sc_render_sub_field_row( $container_prefix, $index, $sub, $types ) {
+	protected function sc_render_sub_field_row( $container_prefix, $index, $sub, $types, $depth = 0 ) {
 		$key           = $sub['key']           ?? '';
 		$label         = $sub['label']         ?? '';
 		$name          = $sub['name']          ?? '';
 		$type          = $sub['type']          ?? 'text';
 		$return_format = $sub['return_format'] ?? 'array';
 		$new_lines     = $sub['new_lines']     ?? 'wpautop';
+		// Same defaults as the types themselves: repeater = table, group = block.
+		$layout        = $sub['layout']        ?? ( 'group' === $type ? 'block' : 'table' );
 		$base          = "{$container_prefix}[sub_fields][{$index}]";
 
 		$return_formats = array(
@@ -146,6 +179,18 @@ trait SC_Sub_Fields_UI {
 						<?php endforeach; ?>
 					</select>
 				</span>
+				<?php if ( isset( $types['sc_repeater'] ) || isset( $types['group'] ) ) : ?>
+					<div class="sc-sub-fields-nested-only">
+						<label class="sc-sub-fields-inline-label"><?php esc_html_e( 'レイアウト', 'sc-acf-extra' ); ?>:</label>
+						<select name="<?php echo esc_attr( "{$base}[layout]" ); ?>">
+							<?php foreach ( $this->sc_get_layout_choices() as $slug => $layout_label ) : ?>
+								<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $layout, $slug ); ?>><?php echo esc_html( $layout_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<label class="sc-sub-fields-inline-label"><?php esc_html_e( '中のサブフィールド', 'sc-acf-extra' ); ?>:</label>
+						<?php $this->sc_render_sub_fields_manager( $base, $sub['sub_fields'] ?? array(), $key, $depth + 1 ); ?>
+					</div>
+				<?php endif; ?>
 			</td>
 			<td>
 				<button type="button" class="button-link-delete sc-sub-fields-remove" aria-label="<?php esc_attr_e( 'サブフィールドを削除', 'sc-acf-extra' ); ?>">×</button>
@@ -175,6 +220,8 @@ trait SC_Sub_Fields_UI {
 			return ! empty( $sub['name'] ) || ! empty( $sub['label'] );
 		} ) );
 		foreach ( $sub_fields as &$sub ) {
+			// Filled in at load time (load_field); never part of the stored config.
+			unset( $sub['_name'], $sub['_valid'], $sub['_prepare'] );
 			if ( empty( $sub['key'] ) ) {
 				$sub['key'] = 'field_' . substr( md5( $parent_key . ( $sub['name'] ?? '' ) . microtime( true ) ), 0, 13 );
 			}
@@ -194,6 +241,16 @@ trait SC_Sub_Fields_UI {
 				if ( ! isset( $sub['new_lines'] ) || ! in_array( $sub['new_lines'], $nl_allowed, true ) ) {
 					$sub['new_lines'] = 'wpautop';
 				}
+			}
+			// Types that hold their own sub-fields keep them (cleaned the same
+			// way); for every other type a leftover list is dropped.
+			if ( in_array( $sub['type'], array( 'sc_repeater', 'group' ), true ) ) {
+				$sub['sub_fields'] = $this->sc_sanitize_sub_fields( $sub['sub_fields'] ?? array(), $sub['key'] );
+				if ( isset( $sub['layout'] ) && ( ! is_string( $sub['layout'] ) || ! isset( $this->sc_get_layout_choices()[ $sub['layout'] ] ) ) ) {
+					unset( $sub['layout'] );
+				}
+			} else {
+				unset( $sub['sub_fields'], $sub['layout'] );
 			}
 		}
 		return $sub_fields;
