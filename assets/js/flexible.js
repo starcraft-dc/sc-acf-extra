@@ -42,8 +42,23 @@
 				var forAttr = $el.attr('for');
 				if (forAttr) $el.attr('for', forAttr.replace(idPattern, '$1-' + i));
 			});
+			// Nested SC Repeaters carry this instance's index in their input
+			// prefix (and their own rows must follow it).
+			$inst.find('.sc-repeater').each(function () {
+				var $n = $(this);
+				var nestedPrefix = $n.attr('data-input-prefix');
+				if (nestedPrefix) $n.attr('data-input-prefix', nestedPrefix.replace(bracketPattern, '$1[' + i + ']'));
+			});
 		});
 	}
+
+	// A nested SC Repeater asks for this before renumbering its own rows: a
+	// row it adds comes from a <template> that may still carry an outdated
+	// index of this instance.
+	$(document).on('sc-flexible-reindex', '.sc-flexible', function (e) {
+		if (e.target !== this) return;
+		reindex($(this));
+	});
 
 	$(document).on('click', '.sc-flexible-add-btn', function (e) {
 		e.preventDefault();

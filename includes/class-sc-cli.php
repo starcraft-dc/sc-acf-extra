@@ -3,7 +3,8 @@
  * WP-CLI: move ACF Pro Repeater fields to SC Repeater.
  *
  *   wp sc-acf scan                       List Pro-only fields and whether they can be converted.
- *   wp sc-acf convert [--dry-run]        Convert every convertible Repeater (outermost ones).
+ *   wp sc-acf convert [--dry-run]        Convert every convertible Repeater / Flexible Content (outermost ones).
+ *                     [--check]          Compare values with the new definition, write nothing.
  *                     [--field=<key>]    Only this Repeater.
  *                     [--backup-dir=<d>] Where to write the backup (default: ~/_bk-sc-acf-<date>).
  *   wp sc-acf restore <file>             Put the field definitions back from a backup file.
@@ -86,6 +87,9 @@ class SC_ACF_CLI extends WP_CLI_Command {
 	 * [--dry-run]
 	 * : Show what would change without writing anything.
 	 *
+	 * [--check]
+	 * : Compare every value with the new definition (needs ACF Pro active), then stop without writing.
+	 *
 	 * [--backup-dir=<dir>]
 	 * : Directory for the backup file. Default: ~/_bk-sc-acf-<YYYYMMDD>.
 	 *
@@ -96,6 +100,7 @@ class SC_ACF_CLI extends WP_CLI_Command {
 	 */
 	public function convert( $args, $assoc ) {
 		$dry   = ! empty( $assoc['dry-run'] );
+		$check = ! empty( $assoc['check'] );
 		$only  = $assoc['field'] ?? '';
 		$posts = array_filter( $this->repeater_posts(), function ( $p ) use ( $only ) {
 			return '' === $only || $p->post_name === $only;
@@ -150,6 +155,40 @@ class SC_ACF_CLI extends WP_CLI_Command {
 			WP_CLI::warning( 'ACF Pro が有効ではないので、変換前後の get_field() の比較はしません。' );
 		}
 
+		// Check before writing: read every value with the new SC definition
+		// in memory and compare with ACF Pro. Nothing is written if any differs.
+		// (Fields inside a group are only compared after writing, below.)
+		if ( $compare ) {
+			$pre_ng = 0;
+			foreach ( $todo as $t ) {
+				$parent = get_post( $t['post']->post_parent );
+				if ( $parent && 'acf-field' === $parent->post_type ) {
+					continue;
+				}
+				$sc = $this->prepare_in_memory( $this->to_sc( $t['field'] ), $t['post'] );
+				foreach ( $before[ $t['field']['key'] ] as $object_id => $value ) {
+					$this->flush();
+					$pid   = 'options' === $object_id ? 'option' : $object_id;
+					$after = acf_format_value( acf_get_value( $pid, $sc ), $pid, $sc );
+					if ( wp_json_encode( $this->empty_to_false( $value ) ) !== wp_json_encode( $this->empty_to_false( $after ) ) ) {
+						$pre_ng++;
+						WP_CLI::warning( "{$t['field']['name']} の値が変わる: {$object_id}" );
+					}
+				}
+			}
+			if ( $pre_ng ) {
+				WP_CLI::error( "新しい定義で読むと値が変わるものが {$pre_ng} 件あります。何も書き換えていません。" );
+			}
+			WP_CLI::log( '書き込む前の比較: 全部同じ' );
+		}
+		if ( $check ) {
+			if ( ! $compare ) {
+				WP_CLI::error( 'ACF Pro が有効ではないので比べられません。' );
+			}
+			WP_CLI::success( '--check なので何も書き込んでいません。' );
+			return;
+		}
+
 		// Backup: every post this run touches, as raw rows.
 		$dir = $assoc['backup-dir'] ?? ( getenv( 'HOME' ) . '/_bk-sc-acf-' . gmdate( 'Ymd' ) );
 		if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
@@ -181,7 +220,8 @@ class SC_ACF_CLI extends WP_CLI_Command {
 		$this->flush();
 
 		// Compare get_field() before / after.
-		$ng = 0;
+		$ng    = 0;
+		$diffs = array();
 		foreach ( $compare ? $todo : array() as $t ) {
 			$after = $this->snapshot( get_post( $t['post']->ID ) );
 			foreach ( $before[ $t['field']['key'] ] as $object_id => $value ) {
@@ -189,13 +229,15 @@ class SC_ACF_CLI extends WP_CLI_Command {
 				// inside a group. Both are falsy, so templates render the same.
 				if ( wp_json_encode( $this->empty_to_false( $value ) ) !== wp_json_encode( $this->empty_to_false( $after[ $object_id ] ?? null ) ) ) {
 					$ng++;
+					$diffs[ $t['field']['name'] ][ $object_id ] = array( 'before' => $value, 'after' => $after[ $object_id ] ?? null );
 					WP_CLI::warning( "{$t['field']['name']} の値が変わった: {$object_id}" );
 				}
 			}
 			WP_CLI::log( sprintf( '%s: %d 件の get_field() を変換前と比べた', $t['field']['name'], count( $before[ $t['field']['key'] ] ) ) );
 		}
 		if ( $ng ) {
-			WP_CLI::error( "値が変わったものが {$ng} 件あります。restore で戻せます: {$file}" );
+			file_put_contents( "{$file}.diff.json", wp_json_encode( $diffs, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) );
+			WP_CLI::error( "値が変わったものが {$ng} 件あります（前と後: {$file}.diff.json）。restore で戻せます: {$file}" );
 		}
 		WP_CLI::success( '変換しました。ACF Pro を止める前でも後でも、値はそのまま読めます。' );
 	}
@@ -348,13 +390,11 @@ class SC_ACF_CLI extends WP_CLI_Command {
 
 	/**
 	 * Sub-fields (at any depth) that SC cannot hold, as "name(type)".
-	 * A Flexible layout holds single-value types only (no repeater / group).
 	 */
 	private function unsupported( $field ) {
-		$flexible = 'flexible_content' === $field['type'];
-		$bad      = array();
+		$bad = array();
 		foreach ( $field['sub_fields'] ?? array() as $sub ) {
-			if ( ! in_array( $sub['type'], self::SUPPORTED, true ) || ( $flexible && in_array( $sub['type'], array( 'repeater', 'group' ), true ) ) ) {
+			if ( ! in_array( $sub['type'], self::SUPPORTED, true ) ) {
 				$bad[] = "{$sub['name']}({$sub['type']})";
 				continue;
 			}
@@ -404,6 +444,12 @@ class SC_ACF_CLI extends WP_CLI_Command {
 		foreach ( self::DROP_KEYS as $k ) {
 			unset( $field[ $k ] );
 		}
+		// An empty return_format makes ACF return the stored ID for an image
+		// or a post object. SC would fill in its own default (array / object),
+		// so name the ID format explicitly.
+		if ( in_array( $field['type'], array( 'image', 'post_object' ), true ) && empty( $field['return_format'] ) ) {
+			$field['return_format'] = 'id';
+		}
 		if ( $is_list ) {
 			$field['sub_fields'] = array_map( array( $this, 'to_sc' ), $subs );
 		} else {
@@ -447,6 +493,25 @@ class SC_ACF_CLI extends WP_CLI_Command {
 			$out['options'] = get_field( $top->post_name, 'option' );
 		}
 		return $out;
+	}
+
+	/**
+	 * The converted field as ACF would load it after saving (sanitised by
+	 * the SC type's update_field(), defaults filled, load_field run), without
+	 * writing anything.
+	 */
+	private function prepare_in_memory( $sc, $post ) {
+		// The same steps as acf_update_field() then acf_get_field(), minus
+		// the database: filters other plugins add run here as well.
+		$sc['ID']     = $post->ID;
+		$sc['parent'] = $post->post_parent;
+		$sc           = acf_validate_field( $sc );
+		$sc           = wp_unslash( $sc );
+		$sc           = acf_parse_types( $sc );
+		$sc           = apply_filters( 'acf/update_field', $sc );
+		$sc           = maybe_unserialize( maybe_serialize( $sc ) );
+		$sc           = acf_validate_field( $sc );
+		return apply_filters( 'acf/load_field', $sc );
 	}
 
 	/**

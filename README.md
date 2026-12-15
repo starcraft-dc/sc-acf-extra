@@ -144,7 +144,7 @@ ACF 標準の `have_rows()` / `the_sub_field()` / `get_row_layout()` がその�
 
 text / textarea / url / number / image / radio / checkbox / select / true_false / post_object / wysiwyg（radio〜post_object は v0.7.0、wysiwyg は v0.9.0）
 
-SC Repeater のサブフィールドには、加えて **リピーター (入れ子)** と **グループ** も置けます (v0.6.5)。保存形式は ACF Pro の入れ子 Repeater / Repeater 内 Group と同じです。SC Flexible Content のレイアウト内は上の 11 種類のみ。
+SC Repeater のサブフィールドには、加えて **リピーター (入れ子)** と **グループ** も置けます (v0.6.5)。保存形式は ACF Pro の入れ子 Repeater / Repeater 内 Group と同じです。SC Flexible Content のレイアウト内にも、リピーター (入れ子)・グループを置けます (v0.10.0)。行ごとの「非表示」は ACF Pro 6.5+ の「レイアウトを無効化」と同じメタ (`_<name>_layout_meta`) を使います。
 
 > ラジオ・チェックボックス・セレクトは `choices` / `default_value` / `return_format` (`value` / `label` / `array`)、ラジオ・チェックボックスは `layout` (`horizontal` / `vertical`)、セレクトは `multiple` / `allow_null` / `ui`、真/偽は `message` / `default_value` / `ui`、投稿オブジェクトは `post_type` / `return_format` (`object` / `id`) / `multiple` / `allow_null` を指定可（キーは ACF の各フィールドと同じ）。
 
@@ -157,6 +157,7 @@ SC Repeater のサブフィールドには、加えて **リピーター (入れ
 ```bash
 wp sc-acf scan                 # Pro 専用のフィールド（repeater / flexible_content / clone / gallery）と、変換できるかを一覧
 wp sc-acf convert --dry-run    # 何がどう変わるかだけ表示
+wp sc-acf convert --check      # 新しい定義で全件読んで Pro と比べるだけ（書き込まない）
 wp sc-acf convert              # Repeater を SC Repeater に、Flexible Content を SC Flexible に（--field=<key> で 1 つだけ）
 wp sc-acf restore <控えのJSON>  # 定義を元に戻す
 wp sc-acf switch-to-free --skip-themes  # Pro を止めて無料版を有効化（1 回の処理で）
@@ -164,10 +165,10 @@ wp sc-acf switch-to-free --skip-themes  # Pro を止めて無料版を有効化�
 
 - 変えるのはフィールドの定義だけ。値（postmeta）は Pro と同じ形なので触らない
 - 控えは既定で `~/_bk-sc-acf-<日付>/` に書く（`--backup-dir` で変更可）
-- ACF Pro が有効なうちに convert すると、変換前後の `get_field()` を全件比べる（行が無いときは Pro が `false`、SC が `[]` を返すので、空どうしは同じとみなす）
+- ACF Pro が有効なうちに convert すると、書き込む前に新しい定義で全件読んで比べ、違えば何も書かずに止まる。書き込んだあとも、変換前後の `get_field()` を全件比べる（行が無いときは Pro が `false`、SC が `[]` を返すので、空どうしは同じとみなす）
 - 切り替えは必ず `switch-to-free --skip-themes`。`wp plugin deactivate advanced-custom-fields-pro` を単独で打つと、テーマが読み込み時に `get_field()` を呼ぶサイトでは ACF が無い瞬間に全ページが 500 になる（WP-CLI も動かなくなる）
 - ACF 6.2.7 以降は `the_field()` の出力をエスケープする（`&` → `&amp;`）。それより古い Pro から切り替えると、テンプレートの `the_field('url')` などの出力が変わる。`switch-to-free` は古い Pro のとき `sc_acf_extra_legacy_the_field` を 1 にして前と同じ出力に戻す（手で戻すなら `wp option update sc_acf_extra_legacy_the_field 1`）
-- SC が持たない型（クローン・ギャラリーなど）があるリピーター・Flexible Content は飛ばす（scan で確認）。Flexible Content は、レイアウトの中にリピーター・グループがあるものもまだ飛ばす
+- SC が持たない型（クローン・ギャラリーなど）があるリピーター・Flexible Content は飛ばす（scan で確認）
 - `switch-to-free` は、Pro のリピーター・Flexible Content・クローン・ギャラリーが残っていると止まる
 
 ## ロードマップ

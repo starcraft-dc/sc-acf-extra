@@ -34,6 +34,79 @@ class SC_ACF_Flexible extends acf_field {
 			'layouts'      => array(),
 			'button_label' => __( 'レイアウトを追加', 'sc-acf-extra' ),
 		);
+		// Inside have_rows() ACF looks a sub-field up by name across the merged
+		// list of every layout. Pick it from the current row's layout instead,
+		// as ACF Pro does: two layouts may hold same-named sub-fields with
+		// different keys.
+		add_filter( 'acf/get_sub_field/type=sc_flexible', array( $this, 'get_sub_field' ), 10, 3 );
+	}
+
+	/**
+	 * A layout may hold a nested SC Repeater or a Group as well (same storage
+	 * as ACF Pro: `<flexible>_<i>_<repeater>_<j>_<child>`).
+	 */
+	const NESTABLE_TYPES = array( 'sc_repeater', 'group' );
+
+	const MAX_SETTINGS_DEPTH = 2;
+
+	protected function sc_get_supported_sub_field_types( $depth = 0 ) {
+		$types = $this->sc_get_basic_sub_field_types();
+		if ( $depth < self::MAX_SETTINGS_DEPTH ) {
+			$types['sc_repeater'] = __( 'リピーター (入れ子)', 'sc-acf-extra' );
+			$types['group']       = __( 'グループ', 'sc-acf-extra' );
+		}
+		return $types;
+	}
+
+	private static function is_nestable( $sub ) {
+		return in_array( $sub['type'] ?? '', self::NESTABLE_TYPES, true );
+	}
+
+	/**
+	 * Complete field array for a sub-field: ACF defaults on it and, for a
+	 * nested repeater / group, on everything below it.
+	 */
+	private static function prepare_sub( $sub ) {
+		$children = $sub['sub_fields'] ?? array();
+		$sub      = acf_validate_field( $sub );
+		if ( self::is_nestable( $sub ) && is_array( $children ) && $children ) {
+			$sub['sub_fields'] = array_map( array( __CLASS__, 'prepare_sub' ), array_values( $children ) );
+		}
+		return $sub;
+	}
+
+	/**
+	 * Rows switched off with "disable layout" (ACF Pro 6.5+): their indexes,
+	 * stored as `_<name>_layout_meta` = ['disabled' => [i, …], 'renamed' => […]].
+	 * Same meta as ACF Pro, so a site moved from Pro keeps them hidden.
+	 */
+	private function get_disabled_layouts( $post_id, $field ) {
+		$meta = acf_get_metadata( $post_id, $field['name'] . '_layout_meta', true );
+		if ( empty( $meta['disabled'] ) || ! is_array( $meta['disabled'] ) ) {
+			return array();
+		}
+		return array_map( 'intval', $meta['disabled'] );
+	}
+
+	/**
+	 * acf/get_sub_field: the sub-field of the active row's layout.
+	 */
+	public function get_sub_field( $sub_field, $selector, $field ) {
+		$loop = acf_get_loop( 'active' );
+		if ( ! $loop || ( $loop['field']['key'] ?? '' ) !== ( $field['key'] ?? '' ) ) {
+			return $sub_field;
+		}
+		$layout_name = $loop['value'][ $loop['i'] ]['acf_fc_layout'] ?? '';
+		foreach ( $field['layouts'] ?? array() as $layout ) {
+			if ( ( $layout['name'] ?? '' ) !== $layout_name ) {
+				continue;
+			}
+			$found = acf_search_fields( $selector, $layout['sub_fields'] ?? array() );
+			if ( $found ) {
+				return self::prepare_sub( $found );
+			}
+		}
+		return $sub_field;
 	}
 
 	/**
@@ -173,13 +246,17 @@ class SC_ACF_Flexible extends acf_field {
 		<div <?php echo acf_esc_attrs( $wrapper_attrs ); ?>>
 			<input type="hidden" name="<?php echo esc_attr( $input_prefix ); ?>[acfcloneindex]" value="" />
 			<div class="sc-flexible-instances">
-				<?php foreach ( $value as $i => $row ) :
+				<?php
+				// On edit screens $field['name'] is the input name (acf[field_…]);
+				// the meta is stored under the field's own name (_name).
+				$disabled = $this->get_disabled_layouts( acf_get_form_data( 'post_id' ), array( 'name' => $field['_name'] ?? $field['name'] ) );
+				foreach ( $value as $i => $row ) :
 					$layout_name = $row['acf_fc_layout'] ?? '';
 					$layout      = $layouts_by_name[ $layout_name ] ?? null;
 					if ( ! $layout ) {
 						continue;
 					}
-					$this->render_instance( $field, $layout, $i, $row );
+					$this->render_instance( $field, $layout, $i, $row, in_array( (int) $i, $disabled, true ) );
 				endforeach; ?>
 			</div>
 
@@ -210,16 +287,21 @@ class SC_ACF_Flexible extends acf_field {
 	 * @param int|string $index     Row index (integer or '__INDEX__' for JS template).
 	 * @param array      $row_value Existing values for this row (keyed by sub-field name).
 	 */
-	private function render_instance( $field, $layout, $index, $row_value ) {
+	private function render_instance( $field, $layout, $index, $row_value, $disabled = false ) {
 		$sub_fields = $layout['sub_fields'] ?? array();
 		$base       = "{$field['name']}[{$index}]";
 		?>
-		<div class="sc-flexible-instance" data-index="<?php echo esc_attr( (string) $index ); ?>" data-layout="<?php echo esc_attr( $layout['name'] ); ?>">
+		<div class="sc-flexible-instance<?php echo $disabled ? ' is-disabled' : ''; ?>" data-index="<?php echo esc_attr( (string) $index ); ?>" data-layout="<?php echo esc_attr( $layout['name'] ); ?>">
 			<input type="hidden" name="<?php echo esc_attr( "{$base}[acf_fc_layout]" ); ?>" value="<?php echo esc_attr( $layout['name'] ); ?>" />
 
 			<div class="sc-flexible-instance-header">
 				<span class="sc-flexible-instance-handle" aria-hidden="true">≡</span>
 				<span class="sc-flexible-instance-title"><?php echo esc_html( $layout['label'] ?: $layout['name'] ); ?></span>
+				<label class="sc-flexible-instance-toggle">
+					<input type="hidden" name="<?php echo esc_attr( "{$base}[acf_fc_layout_disabled]" ); ?>" value="0" />
+					<input type="checkbox" name="<?php echo esc_attr( "{$base}[acf_fc_layout_disabled]" ); ?>" value="1" <?php checked( $disabled ); ?> />
+					<?php esc_html_e( '非表示', 'sc-acf-extra' ); ?>
+				</label>
 				<span class="sc-flexible-instance-actions">
 					<button type="button" class="button-link sc-flexible-instance-up" aria-label="<?php esc_attr_e( '上へ移動', 'sc-acf-extra' ); ?>">↑</button>
 					<button type="button" class="button-link sc-flexible-instance-down" aria-label="<?php esc_attr_e( '下へ移動', 'sc-acf-extra' ); ?>">↓</button>
@@ -236,6 +318,9 @@ class SC_ACF_Flexible extends acf_field {
 						'value'   => '',
 						'wrapper' => array(),
 					) );
+					if ( self::is_nestable( $sub_field ) ) {
+						$sub_field = self::prepare_sub( $sub_field );
+					}
 					$sub_field['prefix'] = $base;
 					$sub_field['name']   = $sub_field['key'];
 					$sub_field['value']  = $this->sc_get_sub_field_render_value( $sub, $row_value );
@@ -282,7 +367,7 @@ class SC_ACF_Flexible extends acf_field {
 		$merged = array();
 		foreach ( $field['layouts'] as $layout ) {
 			foreach ( $layout['sub_fields'] ?? array() as $sub ) {
-				$merged[] = $sub;
+				$merged[] = is_array( $sub ) && self::is_nestable( $sub ) ? self::prepare_sub( $sub ) : $sub;
 			}
 		}
 		$field['sub_fields'] = $merged;
@@ -308,8 +393,16 @@ class SC_ACF_Flexible extends acf_field {
 			$layouts_by_name[ $l['name'] ] = $l;
 		}
 
+		// Disabled rows are left out on the front end only (as in ACF Pro); the
+		// edit screen still shows them. Rows keep their index as key, so the
+		// meta keys of the rows after a disabled one stay right.
+		$disabled = is_admin() ? array() : $this->get_disabled_layouts( $post_id, $field );
+
 		$rows = array();
 		foreach ( $layout_order as $i => $layout_name ) {
+			if ( in_array( (int) $i, $disabled, true ) ) {
+				continue;
+			}
 			$row    = array( 'acf_fc_layout' => $layout_name );
 			$layout = $layouts_by_name[ $layout_name ] ?? null;
 			if ( $layout ) {
@@ -320,10 +413,10 @@ class SC_ACF_Flexible extends acf_field {
 					// format_value() later translates key -> name for templates.
 					// acf_get_value() like ACF Pro: a missing value falls back
 					// to the sub-field's default_value.
-					$row[ $sub['key'] ] = acf_get_value( $post_id, array_merge( acf_validate_field( $sub ), array( 'name' => $meta_key ) ) );
+					$row[ $sub['key'] ] = acf_get_value( $post_id, array_merge( self::prepare_sub( $sub ), array( 'name' => $meta_key ) ) );
 				}
 			}
-			$rows[] = $row;
+			$rows[ $i ] = $row;
 		}
 		return $rows;
 	}
@@ -346,40 +439,70 @@ class SC_ACF_Flexible extends acf_field {
 			$layouts_by_name[ $l['name'] ] = $l;
 		}
 
-		// Pre-read the old layout order so we can clean up rows that were removed.
+		// Pre-read the old layout order so we can clean up rows that were removed or moved.
 		$old_order = acf_get_metadata( $post_id, $field['name'] );
-		$old_order = is_array( $old_order ) ? $old_order : array();
-		$old_count = count( $old_order );
+		$old_order = is_array( $old_order ) ? array_values( $old_order ) : array();
 
-		$new_order = array();
-		foreach ( $value as $i => $row ) {
-			$layout_name = $row['acf_fc_layout'] ?? '';
-			$layout      = $layouts_by_name[ $layout_name ] ?? null;
-			if ( ! $layout ) {
+		// Rows of an unknown layout are dropped first, so a row's index is the
+		// same in the new order and in its meta keys.
+		$value = array_values( array_filter( $value, function ( $row ) use ( $layouts_by_name ) {
+			return isset( $layouts_by_name[ $row['acf_fc_layout'] ?? '' ] );
+		} ) );
+		$new_order = array_map( function ( $row ) {
+			return $row['acf_fc_layout'];
+		}, $value );
+
+		// Clean up first: a removed row, or a row that now holds another
+		// layout (rows moved), loses the old layout's sub-field meta. Done
+		// before writing so a same-named sub-field of the new layout stays.
+		foreach ( $old_order as $i => $old_layout_name ) {
+			if ( isset( $new_order[ $i ] ) && $new_order[ $i ] === $old_layout_name ) {
 				continue;
 			}
-			$new_order[] = $layout_name;
-
-			foreach ( $layout['sub_fields'] ?? array() as $sub ) {
-				$meta_key   = "{$field['name']}_{$i}_{$sub['name']}";
-				$cell_value = $row[ $sub['key'] ] ?? '';
-				acf_update_value( $cell_value, $post_id, array_merge( acf_validate_field( $sub ), array( 'name' => $meta_key ) ) );
-			}
-		}
-
-		// Clean up removed rows: anything past the new count, using the *old* layout
-		// to know which sub-field meta keys to delete.
-		$new_count = count( $new_order );
-		for ( $i = $new_count; $i < $old_count; $i++ ) {
-			$old_layout_name = $old_order[ $i ] ?? '';
-			$old_layout      = $layouts_by_name[ $old_layout_name ] ?? null;
+			$old_layout = $layouts_by_name[ $old_layout_name ] ?? null;
 			if ( ! $old_layout ) {
 				continue;
 			}
 			foreach ( $old_layout['sub_fields'] ?? array() as $sub ) {
 				$meta_key = "{$field['name']}_{$i}_{$sub['name']}";
+				if ( self::is_nestable( $sub ) ) {
+					// Fires acf/delete_value so the nested type removes its own meta first.
+					acf_delete_value( $post_id, array_merge( self::prepare_sub( $sub ), array( 'name' => $meta_key ) ) );
+					continue;
+				}
 				acf_delete_metadata( $post_id, $meta_key );
 				acf_delete_metadata( $post_id, "_{$meta_key}" );
+			}
+		}
+
+		$new_disabled = array();
+		$has_toggle   = false;
+		foreach ( $value as $i => $row ) {
+			$layout = $layouts_by_name[ $row['acf_fc_layout'] ];
+			if ( array_key_exists( 'acf_fc_layout_disabled', $row ) ) {
+				$has_toggle = true;
+				if ( ! empty( $row['acf_fc_layout_disabled'] ) ) {
+					$new_disabled[] = (int) $i;
+				}
+			}
+			foreach ( $layout['sub_fields'] ?? array() as $sub ) {
+				$meta_key   = "{$field['name']}_{$i}_{$sub['name']}";
+				$cell_value = $row[ $sub['key'] ] ?? '';
+				acf_update_value( $cell_value, $post_id, array_merge( self::prepare_sub( $sub ), array( 'name' => $meta_key ) ) );
+			}
+		}
+
+		// The edit screen posts each row's 非表示 box: store the new indexes
+		// (rows may have moved). Values saved from code leave it as it is.
+		if ( $has_toggle ) {
+			$meta = acf_get_metadata( $post_id, $field['name'] . '_layout_meta', true );
+			$meta = is_array( $meta ) ? $meta : array();
+			$meta['disabled'] = $new_disabled;
+			$meta['renamed']  = $meta['renamed'] ?? array();
+			if ( $new_disabled || $meta['renamed'] ) {
+				acf_update_metadata( $post_id, $field['name'] . '_layout_meta', $meta, true );
+			} else {
+				acf_delete_metadata( $post_id, $field['name'] . '_layout_meta', true );
 			}
 		}
 
@@ -410,7 +533,7 @@ class SC_ACF_Flexible extends acf_field {
 
 				// Scope the sub-field name to avoid acf_format_value() cache collisions
 				// with same-named sub-fields in other fields/layouts.
-				$scoped_sub = array_merge( acf_validate_field( $sub ), array(
+				$scoped_sub = array_merge( self::prepare_sub( $sub ), array(
 					'name' => "{$field['name']}_{$i}_{$sub['name']}",
 				) );
 				$value[ $i ][ $sub['name'] ] = acf_format_value( $cell, $post_id, $scoped_sub );
