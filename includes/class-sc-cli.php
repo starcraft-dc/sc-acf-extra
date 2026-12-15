@@ -34,7 +34,7 @@ class SC_ACF_CLI extends WP_CLI_Command {
 	/**
 	 * Sub-field types SC Repeater can hold (nested repeater becomes sc_repeater).
 	 */
-	const SUPPORTED = array( 'text', 'textarea', 'url', 'number', 'image', 'radio', 'checkbox', 'select', 'true_false', 'post_object', 'group', 'repeater' );
+	const SUPPORTED = array( 'text', 'textarea', 'url', 'number', 'image', 'radio', 'checkbox', 'select', 'true_false', 'post_object', 'wysiwyg', 'group', 'repeater' );
 
 	/**
 	 * Settings that only belong to a stored field post, or to Pro's repeater UI.
@@ -53,18 +53,19 @@ class SC_ACF_CLI extends WP_CLI_Command {
 		foreach ( $this->repeater_posts() as $post ) {
 			$found = true;
 			$field = $this->raw_tree( $post->ID );
-			$bad   = $this->unsupported( $field['sub_fields'] );
+			$bad   = $this->unsupported( $field );
 			WP_CLI::log( sprintf(
-				'%s  %s [%s] in "%s"  →  %s',
+				'%s  %s [%s]%s in "%s"  →  %s',
 				$field['key'],
 				$field['label'],
 				$field['name'],
+				'flexible_content' === $field['type'] ? ' flexible_content' : '',
 				$this->group_title( $post ),
 				$bad ? WP_CLI::colorize( '%r変換できない%n（' . implode( ', ', $bad ) . '）' ) : WP_CLI::colorize( '%g変換できる%n' )
 			) );
 			$this->print_tree( $field['sub_fields'], 1 );
 		}
-		foreach ( $this->field_posts( array( 'flexible_content', 'clone', 'gallery' ) ) as $post ) {
+		foreach ( $this->field_posts( array( 'clone', 'gallery' ) ) as $post ) {
 			$found = true;
 			$field = (array) maybe_unserialize( $post->post_content );
 			WP_CLI::log( sprintf( '%s  %s [%s] %s in "%s"  →  %s', $post->post_name, $post->post_title, $post->post_excerpt, $field['type'] ?? '?', $this->group_title( $post ), WP_CLI::colorize( '%y対象外（まだ変換できない）%n' ) ) );
@@ -100,14 +101,14 @@ class SC_ACF_CLI extends WP_CLI_Command {
 			return '' === $only || $p->post_name === $only;
 		} );
 		if ( ! $posts ) {
-			WP_CLI::success( '変換するリピーターはありません。' );
+			WP_CLI::success( '変換するリピーター・フレキシブルコンテンツはありません。' );
 			return;
 		}
 
 		$todo = array();
 		foreach ( $posts as $post ) {
 			$field = $this->raw_tree( $post->ID );
-			$bad   = $this->unsupported( $field['sub_fields'] );
+			$bad   = $this->unsupported( $field );
 			if ( $bad ) {
 				WP_CLI::warning( "{$field['key']} {$field['label']}: 変換できない型があるので飛ばす（" . implode( ', ', $bad ) . '）' );
 				continue;
@@ -115,13 +116,22 @@ class SC_ACF_CLI extends WP_CLI_Command {
 			$todo[] = array( 'post' => $post, 'field' => $field );
 		}
 		if ( ! $todo ) {
-			WP_CLI::error( '変換できるリピーターがありません。' );
+			WP_CLI::error( '変換できるリピーター・フレキシブルコンテンツがありません。' );
 		}
 
 		foreach ( $todo as $t ) {
 			$sc = $this->to_sc( $t['field'] );
-			WP_CLI::log( "{$sc['key']} {$sc['label']} [{$sc['name']}] → sc_repeater（layout={$sc['layout']}、子の投稿 " . count( $this->descendant_ids( $t['post']->ID ) ) . ' 件を設定の中へ）' );
-			$this->print_tree( $sc['sub_fields'], 1 );
+			$kids = count( $this->descendant_ids( $t['post']->ID ) );
+			if ( 'sc_flexible' === $sc['type'] ) {
+				WP_CLI::log( "{$sc['key']} {$sc['label']} [{$sc['name']}] → sc_flexible（レイアウト " . count( $sc['layouts'] ) . " 個、子の投稿 {$kids} 件を設定の中へ）" );
+				foreach ( $sc['layouts'] as $layout ) {
+					WP_CLI::log( "    レイアウト {$layout['label']} [{$layout['name']}]" );
+					$this->print_tree( $layout['sub_fields'], 2 );
+				}
+			} else {
+				WP_CLI::log( "{$sc['key']} {$sc['label']} [{$sc['name']}] → sc_repeater（layout={$sc['layout']}、子の投稿 {$kids} 件を設定の中へ）" );
+				$this->print_tree( $sc['sub_fields'], 1 );
+			}
 		}
 		if ( $dry ) {
 			WP_CLI::success( '--dry-run なので何も書き込んでいません。' );
@@ -130,7 +140,7 @@ class SC_ACF_CLI extends WP_CLI_Command {
 
 		// Values before, for the comparison after. Only ACF Pro can read a
 		// Pro repeater, so without it there is nothing to compare against.
-		$compare = class_exists( 'acf_field_repeater' );
+		$compare = class_exists( 'acf_field_repeater' ) && class_exists( 'acf_field_flexible_content' );
 		$before  = array();
 		if ( $compare ) {
 			foreach ( $todo as $t ) {
@@ -245,7 +255,10 @@ class SC_ACF_CLI extends WP_CLI_Command {
 			WP_CLI::error( '無料版 ACF が入っていません。先に入れてください: wp plugin install advanced-custom-fields --skip-themes' );
 		}
 		if ( $this->repeater_posts() ) {
-			WP_CLI::error( 'まだ ACF Pro のリピーターが残っています（wp sc-acf scan）。先に convert してください。' );
+			WP_CLI::error( 'まだ ACF Pro のリピーター・フレキシブルコンテンツが残っています（wp sc-acf scan）。先に convert してください。' );
+		}
+		if ( $this->field_posts( array( 'clone', 'gallery' ) ) ) {
+			WP_CLI::error( 'SC に置き換えのない ACF Pro のフィールド（クローン・ギャラリー）があります（wp sc-acf scan）。' );
 		}
 		// ACF 6.2.7+ escapes the_field() output; an older Pro did not. Keep
 		// the old output so links like `?a=1&b=2` in templates stay as they were.
@@ -272,7 +285,7 @@ class SC_ACF_CLI extends WP_CLI_Command {
 	 * @return WP_Post[]
 	 */
 	private function repeater_posts() {
-		return array_values( array_filter( $this->field_posts( array( 'repeater' ) ), function ( $post ) {
+		return array_values( array_filter( $this->field_posts( array( 'repeater', 'flexible_content' ) ), function ( $post ) {
 			for ( $p = get_post( $post->post_parent ); $p && 'acf-field' === $p->post_type; $p = get_post( $p->post_parent ) ) {
 				$type = ( (array) maybe_unserialize( $p->post_content ) )['type'] ?? '';
 				if ( in_array( $type, array( 'repeater', 'flexible_content' ), true ) ) {
@@ -333,14 +346,20 @@ class SC_ACF_CLI extends WP_CLI_Command {
 		return $ids;
 	}
 
-	private function unsupported( $sub_fields ) {
-		$bad = array();
-		foreach ( $sub_fields as $sub ) {
-			if ( ! in_array( $sub['type'], self::SUPPORTED, true ) ) {
+	/**
+	 * Sub-fields (at any depth) that SC cannot hold, as "name(type)".
+	 * A Flexible layout holds single-value types only (no repeater / group).
+	 */
+	private function unsupported( $field ) {
+		$flexible = 'flexible_content' === $field['type'];
+		$bad      = array();
+		foreach ( $field['sub_fields'] ?? array() as $sub ) {
+			if ( ! in_array( $sub['type'], self::SUPPORTED, true ) || ( $flexible && in_array( $sub['type'], array( 'repeater', 'group' ), true ) ) ) {
 				$bad[] = "{$sub['name']}({$sub['type']})";
+				continue;
 			}
 			if ( ! empty( $sub['sub_fields'] ) ) {
-				$bad = array_merge( $bad, $this->unsupported( $sub['sub_fields'] ) );
+				$bad = array_merge( $bad, $this->unsupported( $sub ) );
 			}
 		}
 		return $bad;
@@ -350,6 +369,33 @@ class SC_ACF_CLI extends WP_CLI_Command {
 	 * Pro field array (with sub_fields from child posts) -> SC field array.
 	 */
 	private function to_sc( $field ) {
+		if ( 'flexible_content' === $field['type'] ) {
+			// Pro keeps layouts in the field (keyed by layout key) and every
+			// layout's sub-fields as child posts marked with parent_layout.
+			$layouts = array();
+			foreach ( (array) ( $field['layouts'] ?? array() ) as $lk => $layout ) {
+				$key  = $layout['key'] ?? $lk;
+				$subs = array_values( array_filter( $field['sub_fields'] ?? array(), function ( $sub ) use ( $key ) {
+					return ( $sub['parent_layout'] ?? '' ) === $key;
+				} ) );
+				$layouts[] = array(
+					'key'        => $key,
+					'name'       => $layout['name'] ?? '',
+					'label'      => $layout['label'] ?? '',
+					'display'    => $layout['display'] ?? 'block',
+					'min'        => $layout['min'] ?? '',
+					'max'        => $layout['max'] ?? '',
+					'sub_fields' => array_map( array( $this, 'to_sc' ), $subs ),
+				);
+			}
+			$field['type']    = 'sc_flexible';
+			$field['layouts'] = $layouts;
+			foreach ( self::DROP_KEYS as $k ) {
+				unset( $field[ $k ] );
+			}
+			unset( $field['sub_fields'] );
+			return $field;
+		}
 		$is_list = in_array( $field['type'], array( 'repeater', 'group' ), true );
 		if ( 'repeater' === $field['type'] ) {
 			$field['type'] = 'sc_repeater';

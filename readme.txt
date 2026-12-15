@@ -4,7 +4,7 @@ Tags: acf, advanced-custom-fields, repeater, custom-fields
 Requires at least: 5.8
 Tested up to: 6.5
 Requires PHP: 7.4
-Stable tag: 0.8.4
+Stable tag: 0.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,11 @@ starcraft-n が制作・運用する WordPress 案件のために作られた、
 3. ACF (無料版) が有効化されていることを確認してください。
 
 == Changelog ==
+
+= 0.9.0 =
+* New: リピーター・フレキシブルのサブフィールドに WYSIWYG エディタを追加（タブ・ツールバー・メディアを追加・遅延読み込みを設定できる）。行の追加・並べ替えでもエディタがそのまま動く。
+* New: `wp sc-acf convert` が ACF Pro のフレキシブルコンテンツを SC フレキシブルに変換する（レイアウトの中がテキスト・画像などの1つの値の型だけのもの。中にリピーター・グループがあるものはまだ）。
+* `wp sc-acf switch-to-free` は、フレキシブルコンテンツ・クローン・ギャラリーが残っていても止まる。
 
 = 0.8.4 =
 * Fix: 行に値が無いサブフィールド（行を保存したあとで足した欄など）が NULL になっていた。ACF Pro と同じく acf_get_value() で読み、既定値を返す。

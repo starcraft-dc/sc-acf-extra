@@ -48,6 +48,7 @@ trait SC_Sub_Fields_UI {
 			'select'      => __( 'セレクト', 'sc-acf-extra' ),
 			'true_false'  => __( '真/偽 (true_false)', 'sc-acf-extra' ),
 			'post_object' => __( '投稿オブジェクト', 'sc-acf-extra' ),
+			'wysiwyg'     => __( 'WYSIWYG エディタ', 'sc-acf-extra' ),
 		);
 	}
 
@@ -94,6 +95,13 @@ trait SC_Sub_Fields_UI {
 				'return_format' => 'object',
 				'multiple'      => 0,
 				'allow_null'    => 0,
+			),
+			'wysiwyg'     => array(
+				'default_value' => '',
+				'tabs'          => 'all',
+				'toolbar'       => 'full',
+				'media_upload'  => 1,
+				'delay'         => 0,
 			),
 		);
 	}
@@ -343,6 +351,22 @@ trait SC_Sub_Fields_UI {
 					) ); ?>
 				<?php endif; ?>
 
+				<?php if ( 'wysiwyg' === $opt_type ) : ?>
+					<label class="sc-sub-fields-inline-label"><?php esc_html_e( 'タブ', 'sc-acf-extra' ); ?>:</label>
+					<?php $this->sc_render_option_select( "{$n}[tabs]", $o['tabs'], array(
+						'all'    => __( 'ビジュアル・テキスト', 'sc-acf-extra' ),
+						'visual' => __( 'ビジュアルのみ', 'sc-acf-extra' ),
+						'text'   => __( 'テキストのみ', 'sc-acf-extra' ),
+					) ); ?>
+					<label class="sc-sub-fields-inline-label"><?php esc_html_e( 'ツールバー', 'sc-acf-extra' ); ?>:</label>
+					<?php $this->sc_render_option_select( "{$n}[toolbar]", $o['toolbar'], array(
+						'full'  => __( 'フル', 'sc-acf-extra' ),
+						'basic' => __( 'ベーシック', 'sc-acf-extra' ),
+					) ); ?>
+					<?php $this->sc_render_option_checkbox( "{$n}[media_upload]", $o['media_upload'], __( 'メディアを追加ボタン', 'sc-acf-extra' ) ); ?>
+					<?php $this->sc_render_option_checkbox( "{$n}[delay]", $o['delay'], __( 'クリックするまでエディタを読み込まない', 'sc-acf-extra' ) ); ?>
+				<?php endif; ?>
+
 				<?php if ( isset( $opt_defaults['multiple'] ) ) : ?>
 					<?php $this->sc_render_option_checkbox( "{$n}[multiple]", $o['multiple'], __( '複数選べる', 'sc-acf-extra' ) ); ?>
 				<?php endif; ?>
@@ -416,7 +440,7 @@ trait SC_Sub_Fields_UI {
 			$sub[ $k ] = array_key_exists( $k, $o ) ? $o[ $k ] : ( $sub[ $k ] ?? $default );
 		}
 
-		foreach ( array( 'multiple', 'allow_null', 'ui' ) as $flag ) {
+		foreach ( array( 'multiple', 'allow_null', 'ui', 'media_upload', 'delay' ) as $flag ) {
 			if ( isset( $opt_defaults[ $flag ] ) ) {
 				$sub[ $flag ] = (int) ! empty( $sub[ $flag ] );
 			}
@@ -437,6 +461,11 @@ trait SC_Sub_Fields_UI {
 			case 'true_false':
 				$sub['default_value'] = (int) ! empty( $sub['default_value'] );
 				$sub['message']       = is_string( $sub['message'] ) ? $sub['message'] : '';
+				break;
+			case 'wysiwyg':
+				$sub['tabs']          = in_array( $sub['tabs'], array( 'all', 'visual', 'text' ), true ) ? $sub['tabs'] : 'all';
+				$sub['toolbar']       = in_array( $sub['toolbar'], array( 'full', 'basic' ), true ) ? $sub['toolbar'] : 'full';
+				$sub['default_value'] = is_string( $sub['default_value'] ) ? $sub['default_value'] : '';
 				break;
 			case 'post_object':
 				$sub['post_type'] = array_values( array_filter( array_map( 'strval', (array) $sub['post_type'] ) ) );
