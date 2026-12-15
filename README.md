@@ -150,6 +150,20 @@ SC Repeater のサブフィールドには、加えて **リピーター (入れ
 
 > 画像は `return_format` (`array` / `url` / `id`)、テキストエリアは `new_lines` (`wpautop` / `br` / なし) を指定可。
 
+## ACF Pro からの切り替え（WP-CLI、v0.8.0）
+
+```bash
+wp sc-acf scan                 # Pro 専用のフィールド（repeater / flexible_content / clone / gallery）と、変換できるかを一覧
+wp sc-acf convert --dry-run    # 何がどう変わるかだけ表示
+wp sc-acf convert              # Repeater を SC Repeater に（--field=<key> で 1 つだけ）
+wp sc-acf restore <控えのJSON>  # 定義を元に戻す
+```
+
+- 変えるのはフィールドの定義だけ。値（postmeta）は Pro と同じ形なので触らない
+- 控えは既定で `~/_bk-sc-acf-<日付>/` に書く（`--backup-dir` で変更可）
+- ACF Pro が有効なうちに convert すると、変換前後の `get_field()` を全件比べる。そのあと無料版 ACF を有効化 → Pro を停止
+- 中に WYSIWYG など SC が持たない型があるリピーター・Flexible Content は飛ばす（scan で確認）
+
 ## ロードマップ
 
 | 内容 | 状態 |
