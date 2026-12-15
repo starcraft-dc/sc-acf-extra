@@ -43,13 +43,7 @@ class SC_ACF_Repeater extends acf_field {
 	 * @param int $depth Nesting level of the list being rendered (0 = top level).
 	 */
 	protected function sc_get_supported_sub_field_types( $depth = 0 ) {
-		$types = array(
-			'text'     => __( 'テキスト', 'sc-acf-extra' ),
-			'textarea' => __( 'テキストエリア', 'sc-acf-extra' ),
-			'url'      => __( 'URL', 'sc-acf-extra' ),
-			'number'   => __( '数値', 'sc-acf-extra' ),
-			'image'    => __( '画像', 'sc-acf-extra' ),
-		);
+		$types = $this->sc_get_basic_sub_field_types();
 		if ( $depth < self::MAX_SETTINGS_DEPTH ) {
 			$types['sc_repeater'] = __( 'リピーター (入れ子)', 'sc-acf-extra' );
 			$types['group']       = __( 'グループ', 'sc-acf-extra' );
@@ -270,7 +264,7 @@ class SC_ACF_Repeater extends acf_field {
 				}
 				$sub_field['prefix'] = "{$field['name']}[{$index}]";
 				$sub_field['name']   = $sub_field['key'];
-				$sub_field['value']  = $row_value[ $sub['key'] ] ?? '';
+				$sub_field['value']  = $this->sc_get_sub_field_render_value( $sub, $row_value );
 				// acf_render_field_wrap outputs the `<div class="acf-field acf-field-<type>" data-type="..." data-name="...">`
 				// container that ACF's field-type JS controllers (image, wysiwyg, select2,
 				// etc.) hook into. Without it, e.g. the image sub-field's 「画像を追加」
@@ -391,9 +385,9 @@ class SC_ACF_Repeater extends acf_field {
 				// The edit screen posts rows keyed by sub-field key; update_field()
 				// callers pass them keyed by name, as with ACF Pro.
 				$cell_value = $row[ $sub['key'] ] ?? $row[ $sub['name'] ] ?? '';
-				if ( self::is_nestable( $sub ) ) {
-					$sub = self::validate_deep( $sub );
-				}
+				// Validated so the type's own defaults are present (e.g. radio's
+				// save_other_choice), as they are for a field loaded by ACF.
+				$sub = self::validate_deep( $sub );
 				acf_update_value( $cell_value, $post_id, array_merge( $sub, array( 'name' => $meta_key ) ) );
 			}
 		}
@@ -460,7 +454,7 @@ class SC_ACF_Repeater extends acf_field {
 				// both having "title") would collide on that cache. Rewrite the
 				// sub-field's name to a unique meta-key form before calling — same
 				// pattern ACF Pro uses internally.
-				$scoped_sub = array_merge( self::is_nestable( $sub ) ? self::validate_deep( $sub ) : $sub, array(
+				$scoped_sub = array_merge( self::validate_deep( $sub ), array(
 					'name' => "{$field['name']}_{$i}_{$sub['name']}",
 				) );
 				$value[ $i ][ $sub['name'] ] = acf_format_value( $cell, $post_id, $scoped_sub );

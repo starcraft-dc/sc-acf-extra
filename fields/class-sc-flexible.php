@@ -238,7 +238,7 @@ class SC_ACF_Flexible extends acf_field {
 					) );
 					$sub_field['prefix'] = $base;
 					$sub_field['name']   = $sub_field['key'];
-					$sub_field['value']  = $row_value[ $sub['key'] ] ?? '';
+					$sub_field['value']  = $this->sc_get_sub_field_render_value( $sub, $row_value );
 					?>
 					<div class="sc-flexible-instance-field">
 						<?php acf_render_field_wrap( $sub_field ); ?>
@@ -361,7 +361,7 @@ class SC_ACF_Flexible extends acf_field {
 			foreach ( $layout['sub_fields'] ?? array() as $sub ) {
 				$meta_key   = "{$field['name']}_{$i}_{$sub['name']}";
 				$cell_value = $row[ $sub['key'] ] ?? '';
-				acf_update_value( $cell_value, $post_id, array_merge( $sub, array( 'name' => $meta_key ) ) );
+				acf_update_value( $cell_value, $post_id, array_merge( acf_validate_field( $sub ), array( 'name' => $meta_key ) ) );
 			}
 		}
 
@@ -408,7 +408,7 @@ class SC_ACF_Flexible extends acf_field {
 
 				// Scope the sub-field name to avoid acf_format_value() cache collisions
 				// with same-named sub-fields in other fields/layouts.
-				$scoped_sub = array_merge( $sub, array(
+				$scoped_sub = array_merge( acf_validate_field( $sub ), array(
 					'name' => "{$field['name']}_{$i}_{$sub['name']}",
 				) );
 				$value[ $i ][ $sub['name'] ] = acf_format_value( $cell, $post_id, $scoped_sub );

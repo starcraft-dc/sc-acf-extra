@@ -231,3 +231,30 @@
 .sc-layout-body {
 	padding: 12px;
 }
+
+/* Settings of radio / checkbox / select / true_false / post_object sub-fields. */
+.sc-sub-fields-opts {
+	display: none;
+	margin-top: 8px;
+}
+
+.sc-sub-fields-row[data-type="radio"] > td > .sc-sub-fields-opts[data-for="radio"],
+.sc-sub-fields-row[data-type="checkbox"] > td > .sc-sub-fields-opts[data-for="checkbox"],
+.sc-sub-fields-row[data-type="select"] > td > .sc-sub-fields-opts[data-for="select"],
+.sc-sub-fields-row[data-type="true_false"] > td > .sc-sub-fields-opts[data-for="true_false"],
+.sc-sub-fields-row[data-type="post_object"] > td > .sc-sub-fields-opts[data-for="post_object"] {
+	display: block;
+}
+
+.sc-sub-fields-opts textarea,
+.sc-sub-fields-opts input[type="text"],
+.sc-sub-fields-opts select[multiple] {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.sc-sub-fields-inline-check {
+	display: block;
+	margin-top: 4px;
+	font-size: 12px;
+}

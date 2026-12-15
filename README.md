@@ -142,9 +142,11 @@ ACF 標準の `have_rows()` / `the_sub_field()` / `get_row_layout()` がその�
 
 ## サポートされているサブフィールドタイプ
 
-text / textarea / url / number / image
+text / textarea / url / number / image / radio / checkbox / select / true_false / post_object（後ろの 5 種類は v0.7.0）
 
-SC Repeater のサブフィールドには、加えて **リピーター (入れ子)** と **グループ** も置けます (v0.6.5)。保存形式は ACF Pro の入れ子 Repeater / Repeater 内 Group と同じです。SC Flexible Content のレイアウト内は上の 5 種類のみ。
+SC Repeater のサブフィールドには、加えて **リピーター (入れ子)** と **グループ** も置けます (v0.6.5)。保存形式は ACF Pro の入れ子 Repeater / Repeater 内 Group と同じです。SC Flexible Content のレイアウト内は上の 10 種類のみ。
+
+> ラジオ・チェックボックス・セレクトは `choices` / `default_value` / `return_format` (`value` / `label` / `array`)、ラジオ・チェックボックスは `layout` (`horizontal` / `vertical`)、セレクトは `multiple` / `allow_null` / `ui`、真/偽は `message` / `default_value` / `ui`、投稿オブジェクトは `post_type` / `return_format` (`object` / `id`) / `multiple` / `allow_null` を指定可（キーは ACF の各フィールドと同じ）。
 
 > 画像は `return_format` (`array` / `url` / `id`)、テキストエリアは `new_lines` (`wpautop` / `br` / なし) を指定可。
 
@@ -156,6 +158,7 @@ SC Repeater のサブフィールドには、加えて **リピーター (入れ
 | Repeater フィールド | ✅ |
 | Flexible Content フィールド | ✅ |
 | サブフィールド: text / textarea / url / number / image | ✅ |
+| サブフィールド: radio / checkbox / select / true_false / post_object | ✅ (v0.7.0) |
 | 行・レイアウトのドラッグ並べ替え | ✅ (v0.5.2) |
 | GitHub Release ベースの自動アップデート | ✅ (v0.6.0) |
 | サブフィールド追加: select / wysiwyg / file | ⏳ 次の優先 |
