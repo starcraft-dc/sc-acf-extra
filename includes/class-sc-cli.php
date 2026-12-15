@@ -175,7 +175,9 @@ class SC_ACF_CLI extends WP_CLI_Command {
 		foreach ( $compare ? $todo : array() as $t ) {
 			$after = $this->snapshot( get_post( $t['post']->ID ) );
 			foreach ( $before[ $t['field']['key'] ] as $object_id => $value ) {
-				if ( wp_json_encode( $value ) !== wp_json_encode( $after[ $object_id ] ?? null ) ) {
+				// No rows: ACF Pro returns false, SC Repeater an empty array.
+				// Both are falsy, so `if ( get_field() )` templates render the same.
+				if ( wp_json_encode( $value ?: false ) !== wp_json_encode( ( $after[ $object_id ] ?? null ) ?: false ) ) {
 					$ng++;
 					WP_CLI::warning( "{$t['field']['name']} の値が変わった: {$object_id}" );
 				}
@@ -220,6 +222,38 @@ class SC_ACF_CLI extends WP_CLI_Command {
 		}
 		$this->flush();
 		WP_CLI::success( count( $data['posts'] ) . ' 件のフィールドを戻しました。' );
+	}
+
+	/**
+	 * Switch from ACF Pro to the free ACF in one request.
+	 *
+	 * Deactivating Pro and activating the free plugin as two separate
+	 * commands leaves a moment with no ACF at all; a theme that calls
+	 * get_field() while loading then breaks every page (and WP-CLI itself).
+	 * Run with --skip-themes for the same reason.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp sc-acf switch-to-free --skip-themes
+	 *
+	 * @subcommand switch-to-free
+	 */
+	public function switch_to_free( $args, $assoc ) {
+		$pro  = 'advanced-custom-fields-pro/acf.php';
+		$free = 'advanced-custom-fields/acf.php';
+		if ( ! file_exists( WP_PLUGIN_DIR . '/' . $free ) ) {
+			WP_CLI::error( '無料版 ACF が入っていません。先に入れてください: wp plugin install advanced-custom-fields --skip-themes' );
+		}
+		if ( $this->repeater_posts() ) {
+			WP_CLI::error( 'まだ ACF Pro のリピーターが残っています（wp sc-acf scan）。先に convert してください。' );
+		}
+		deactivate_plugins( $pro, true );
+		$r = activate_plugin( $free );
+		if ( is_wp_error( $r ) ) {
+			activate_plugin( $pro ); // Put Pro back so the site keeps working.
+			WP_CLI::error( '無料版 ACF を有効にできなかったので Pro に戻しました: ' . $r->get_error_message() );
+		}
+		WP_CLI::success( 'ACF Pro を止めて無料版 ACF を有効にしました。' );
 	}
 
 	// ---------------------------------------------------------------------
