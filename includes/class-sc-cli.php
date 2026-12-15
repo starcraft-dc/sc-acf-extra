@@ -247,6 +247,13 @@ class SC_ACF_CLI extends WP_CLI_Command {
 		if ( $this->repeater_posts() ) {
 			WP_CLI::error( 'まだ ACF Pro のリピーターが残っています（wp sc-acf scan）。先に convert してください。' );
 		}
+		// ACF 6.2.7+ escapes the_field() output; an older Pro did not. Keep
+		// the old output so links like `?a=1&b=2` in templates stay as they were.
+		$pro_data = file_exists( WP_PLUGIN_DIR . '/' . $pro ) ? get_plugin_data( WP_PLUGIN_DIR . '/' . $pro, false, false ) : array();
+		if ( ! empty( $pro_data['Version'] ) && version_compare( $pro_data['Version'], '6.2.7', '<' ) ) {
+			update_option( 'sc_acf_extra_legacy_the_field', 1 );
+			WP_CLI::log( "ACF Pro {$pro_data['Version']} は the_field() をエスケープしない版なので、同じ出力のままにする設定をオンにしました（sc_acf_extra_legacy_the_field）。" );
+		}
 		deactivate_plugins( $pro, true );
 		$r = activate_plugin( $free );
 		if ( is_wp_error( $r ) ) {

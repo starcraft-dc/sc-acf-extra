@@ -3,7 +3,7 @@
  * Plugin Name: SC ACF Extra
  * Plugin URI:  https://github.com/starcraft-dc/sc-acf-extra
  * Description: ACF 無料版に Repeater など Pro 相当のフィールドを追加する拡張プラグイン。Pro 互換のメタ保存形式で、後から ACF Pro へ無断データ移行可能。
- * Version:     0.8.1
+ * Version:     0.8.2
  * Author:      starcraft-n
  * Author URI:  https://starcraft-n.co.jp
  * License:     GPL-2.0-or-later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SC_ACF_EXTRA_VERSION', '0.8.1' );
+define( 'SC_ACF_EXTRA_VERSION', '0.8.2' );
 define( 'SC_ACF_EXTRA_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SC_ACF_EXTRA_URL', plugin_dir_url( __FILE__ ) );
 
@@ -57,6 +57,17 @@ add_action( 'plugins_loaded', static function () {
 	require_once SC_ACF_EXTRA_PATH . 'fields/class-sc-repeater.php';
 	require_once SC_ACF_EXTRA_PATH . 'fields/class-sc-flexible.php';
 	require_once SC_ACF_EXTRA_PATH . 'includes/class-sc-cli.php';
+
+	/*
+	 * ACF 6.2.7 以降は the_field() / the_sub_field() / [acf] の出力をエスケープする
+	 * （& が &amp; になる・タグが削られる）。それより古い ACF Pro から切り替えた
+	 * サイトは、`wp sc-acf switch-to-free` がこのオプションを 1 にして、前と同じ
+	 * エスケープしない出力に戻す。
+	 */
+	if ( get_option( 'sc_acf_extra_legacy_the_field' ) ) {
+		add_filter( 'acf/the_field/allow_unsafe_html', '__return_true' );
+		add_filter( 'acf/shortcode/allow_unsafe_html', '__return_true' );
+	}
 } );
 
 /**

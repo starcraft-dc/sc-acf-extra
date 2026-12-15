@@ -164,6 +164,7 @@ wp sc-acf switch-to-free --skip-themes  # Pro を止めて無料版を有効化�
 - 控えは既定で `~/_bk-sc-acf-<日付>/` に書く（`--backup-dir` で変更可）
 - ACF Pro が有効なうちに convert すると、変換前後の `get_field()` を全件比べる（行が無いときは Pro が `false`、SC が `[]` を返すので、空どうしは同じとみなす）
 - 切り替えは必ず `switch-to-free --skip-themes`。`wp plugin deactivate advanced-custom-fields-pro` を単独で打つと、テーマが読み込み時に `get_field()` を呼ぶサイトでは ACF が無い瞬間に全ページが 500 になる（WP-CLI も動かなくなる）
+- ACF 6.2.7 以降は `the_field()` の出力をエスケープする（`&` → `&amp;`）。それより古い Pro から切り替えると、テンプレートの `the_field('url')` などの出力が変わる。`switch-to-free` は古い Pro のとき `sc_acf_extra_legacy_the_field` を 1 にして前と同じ出力に戻す（手で戻すなら `wp option update sc_acf_extra_legacy_the_field 1`）
 - 中に WYSIWYG など SC が持たない型があるリピーター・Flexible Content は飛ばす（scan で確認）
 
 ## ロードマップ
