@@ -413,7 +413,7 @@ class SC_ACF_Flexible extends acf_field {
 				) );
 				$value[ $i ][ $sub['name'] ] = acf_format_value( $cell, $post_id, $scoped_sub );
 
-				if ( $sub['key'] !== $sub['name'] && isset( $value[ $i ][ $sub['key'] ] ) ) {
+				if ( $sub['key'] !== $sub['name'] && array_key_exists( $sub['key'], $value[ $i ] ) ) {
 					unset( $value[ $i ][ $sub['key'] ] );
 				}
 			}
