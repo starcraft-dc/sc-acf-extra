@@ -4,7 +4,7 @@ Tags: acf, advanced-custom-fields, repeater, custom-fields
 Requires at least: 5.8
 Tested up to: 6.5
 Requires PHP: 7.4
-Stable tag: 0.10.0
+Stable tag: 0.10.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ starcraft-n が制作・運用する WordPress 案件のために作られた、
 3. ACF (無料版) が有効化されていることを確認してください。
 
 == Changelog ==
+
+= 0.10.1 =
+* Fix: ボタンの文言が空のリピーター（ACF Pro から変換したもの）で「行を追加」ボタンが空の箱になっていた。空なら「行を追加」を出す（Pro と同じ）。
 
 = 0.10.0 =
 * New: SC Flexible のレイアウトにリピーター（入れ子）・グループを置ける（保存形式は ACF Pro と同じ）。
