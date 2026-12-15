@@ -67,6 +67,9 @@
 	// of an outer row (templates are not rewritten when outer rows move), so
 	// the outer levels have to be rewritten before the nested one.
 	function reindexAll($wrapper) {
+		// Inside an SC Flexible instance: let the flexible renumber first.
+		var $flex = $wrapper.closest('.sc-flexible');
+		if ($flex.length) $flex.trigger('sc-flexible-reindex');
 		var $outer = $wrapper.parents('.sc-repeater');
 		reindex($outer.length ? $outer.last() : $wrapper);
 	}

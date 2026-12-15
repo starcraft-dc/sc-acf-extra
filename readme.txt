@@ -4,7 +4,7 @@ Tags: acf, advanced-custom-fields, repeater, custom-fields
 Requires at least: 5.8
 Tested up to: 6.5
 Requires PHP: 7.4
-Stable tag: 0.9.0
+Stable tag: 0.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,14 @@ starcraft-n が制作・運用する WordPress 案件のために作られた、
 3. ACF (無料版) が有効化されていることを確認してください。
 
 == Changelog ==
+
+= 0.10.0 =
+* New: SC Flexible のレイアウトにリピーター（入れ子）・グループを置ける（保存形式は ACF Pro と同じ）。
+* New: SC Flexible の行ごとの「非表示」（ACF Pro 6.5+ の「レイアウトを無効化」と同じ `_<name>_layout_meta`）。Pro で無効にした行は、切り替え後も表に出ない。
+* Fix: SC Flexible の have_rows() の中で、別のレイアウトにある同じ名前のサブフィールドを拾っていた。今の行のレイアウトから探す（ACF Pro と同じ）。
+* Fix: SC Flexible で行を動かすと、入れ子のリピーターに足した行が古い行番号で保存されていた。行を動かしたとき、前のレイアウトの値を消してから書く。
+* `wp sc-acf convert`: 書き込む前に、新しい定義で全件を読んで ACF Pro と比べ、違えば何も書かずに止まる（`--check` で比べるだけ）。違いが出たときは前と後の値を `.diff.json` に書く。
+* `wp sc-acf convert`: 出力形式が空の画像・投稿オブジェクトは ID のまま（Pro と同じ）。
 
 = 0.9.0 =
 * New: リピーター・フレキシブルのサブフィールドに WYSIWYG エディタを追加（タブ・ツールバー・メディアを追加・遅延読み込みを設定できる）。行の追加・並べ替えでもエディタがそのまま動く。

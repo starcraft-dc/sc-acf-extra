@@ -96,3 +96,15 @@
 .sc-flexible-instances .ui-sortable-helper {
 	box-shadow: 0 2px 6px rgba(0,0,0,0.15);
 }
+
+/* 非表示 (disable layout, same meta as ACF Pro 6.5+): row stays editable, dimmed. */
+.sc-flexible-instance-toggle {
+	margin-left: auto;
+	margin-right: 8px;
+	font-size: 12px;
+	white-space: nowrap;
+}
+.sc-flexible-instance.is-disabled > .sc-flexible-instance-body,
+.sc-flexible-instance:has(> .sc-flexible-instance-header .sc-flexible-instance-toggle input:checked) > .sc-flexible-instance-body {
+	opacity: 0.45;
+}
