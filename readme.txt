@@ -4,7 +4,7 @@ Tags: acf, advanced-custom-fields, repeater, custom-fields
 Requires at least: 5.8
 Tested up to: 6.5
 Requires PHP: 7.4
-Stable tag: 0.8.2
+Stable tag: 0.8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ starcraft-n が制作・運用する WordPress 案件のために作られた、
 3. ACF (無料版) が有効化されていることを確認してください。
 
 == Changelog ==
+
+= 0.8.3 =
+* Fix: `wp sc-acf convert` の比べ方。グループの中の空のリピーター（Pro は false、SC は []）を「値が変わった」と数えていた。
 
 = 0.8.2 =
 * New: オプション `sc_acf_extra_legacy_the_field` が 1 のとき、the_field() / the_sub_field() / [acf] の出力をエスケープしない（ACF 6.2.7 より前と同じ）。`wp sc-acf switch-to-free` は、切り替え元の ACF Pro が 6.2.7 より古ければ自動で 1 にする。無料版 ACF 6.8 に替えたら、リダイレクトページの `the_field('url')` の & が &amp; になってアフィリンクのパラメータが壊れたため。

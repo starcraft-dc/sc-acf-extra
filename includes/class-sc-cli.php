@@ -175,9 +175,9 @@ class SC_ACF_CLI extends WP_CLI_Command {
 		foreach ( $compare ? $todo : array() as $t ) {
 			$after = $this->snapshot( get_post( $t['post']->ID ) );
 			foreach ( $before[ $t['field']['key'] ] as $object_id => $value ) {
-				// No rows: ACF Pro returns false, SC Repeater an empty array.
-				// Both are falsy, so `if ( get_field() )` templates render the same.
-				if ( wp_json_encode( $value ?: false ) !== wp_json_encode( ( $after[ $object_id ] ?? null ) ?: false ) ) {
+				// No rows: ACF Pro returns false, SC Repeater an empty array, also
+				// inside a group. Both are falsy, so templates render the same.
+				if ( wp_json_encode( $this->empty_to_false( $value ) ) !== wp_json_encode( $this->empty_to_false( $after[ $object_id ] ?? null ) ) ) {
 					$ng++;
 					WP_CLI::warning( "{$t['field']['name']} の値が変わった: {$object_id}" );
 				}
@@ -401,6 +401,22 @@ class SC_ACF_CLI extends WP_CLI_Command {
 			$out['options'] = get_field( $top->post_name, 'option' );
 		}
 		return $out;
+	}
+
+	/**
+	 * Turn false / null / array() into false at every depth, so an empty
+	 * repeater compares equal whether ACF Pro or SC Repeater read it.
+	 */
+	private function empty_to_false( $value ) {
+		if ( null === $value || false === $value || array() === $value ) {
+			return false;
+		}
+		if ( is_array( $value ) ) {
+			foreach ( $value as $k => $v ) {
+				$value[ $k ] = $this->empty_to_false( $v );
+			}
+		}
+		return $value;
 	}
 
 	private function flush() {
