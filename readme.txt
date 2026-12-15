@@ -4,7 +4,7 @@ Tags: acf, advanced-custom-fields, repeater, custom-fields
 Requires at least: 5.8
 Tested up to: 6.5
 Requires PHP: 7.4
-Stable tag: 0.6.5
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,12 @@ starcraft-n が制作・運用する WordPress 案件のために作られた、
 3. ACF (無料版) が有効化されていることを確認してください。
 
 == Changelog ==
+
+= 0.7.0 =
+* New: SC Repeater・SC Flexible Content のサブフィールドに「ラジオボタン」「チェックボックス」「セレクト」「真/偽 (true_false)」「投稿オブジェクト」を置けるようにした。ACF Pro の Repeater 内で使っていたこれらの型を、値を入れ直さずに SC へ移すため。保存形式は ACF Pro と同じ。
+* New: サブフィールド一覧で、上の型の行に型ごとの設定を表示する（選択肢・初期値・出力・並べ方・複数選択・未選択の許可・Select2 / スイッチの見た目・投稿タイプ）。設定のキーは ACF の各フィールドと同じ (`choices` / `default_value` / `return_format` / `layout` / `multiple` / `allow_null` / `ui` / `message` / `post_type`)。
+* New: 新しく足した行・保存後に足したサブフィールドは、編集画面でサブフィールドの初期値を出す（ACF Pro と同じ）。
+* Fix: 投稿オブジェクト・セレクト (Select2 の検索) のサブフィールドで、ACF の AJAX がサブフィールドを見つけられず候補が出ない問題に対応 (`includes/sub-field-lookup.php`)。
 
 = 0.6.5 =
 * New: SC Repeater のサブフィールドに「リピーター (入れ子)」と「グループ」を置けるようにした。保存形式は ACF Pro と同じ (`<repeater>_<i>_<sub>_<j>_<child>` / `<repeater>_<i>_<group>_<child>`) なので、ACF Pro の入れ子 Repeater・Repeater 内 Group のデータは、フィールドのタイプを sc_repeater に替えれば値を入れ直さずに読める。`have_rows()` / `get_sub_field()` の入れ子ループも、`get_field()` の配列もそのまま使える。
