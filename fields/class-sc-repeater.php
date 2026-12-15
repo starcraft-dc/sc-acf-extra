@@ -215,7 +215,7 @@ class SC_ACF_Repeater extends acf_field {
 					<tr>
 						<td colspan="<?php echo $is_table ? (int) ( count( $sub_fields ) + 2 ) : 3; ?>">
 							<button type="button" class="button sc-repeater-add">
-								<?php echo esc_html( $field['button_label'] ); ?>
+								<?php echo esc_html( ( $field['button_label'] ?? '' ) ?: __( '行を追加', 'sc-acf-extra' ) ); ?>
 							</button>
 						</td>
 					</tr>
