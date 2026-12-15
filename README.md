@@ -157,11 +157,13 @@ wp sc-acf scan                 # Pro 専用のフィールド（repeater / flexi
 wp sc-acf convert --dry-run    # 何がどう変わるかだけ表示
 wp sc-acf convert              # Repeater を SC Repeater に（--field=<key> で 1 つだけ）
 wp sc-acf restore <控えのJSON>  # 定義を元に戻す
+wp sc-acf switch-to-free --skip-themes  # Pro を止めて無料版を有効化（1 回の処理で）
 ```
 
 - 変えるのはフィールドの定義だけ。値（postmeta）は Pro と同じ形なので触らない
 - 控えは既定で `~/_bk-sc-acf-<日付>/` に書く（`--backup-dir` で変更可）
-- ACF Pro が有効なうちに convert すると、変換前後の `get_field()` を全件比べる。そのあと無料版 ACF を有効化 → Pro を停止
+- ACF Pro が有効なうちに convert すると、変換前後の `get_field()` を全件比べる（行が無いときは Pro が `false`、SC が `[]` を返すので、空どうしは同じとみなす）
+- 切り替えは必ず `switch-to-free --skip-themes`。`wp plugin deactivate advanced-custom-fields-pro` を単独で打つと、テーマが読み込み時に `get_field()` を呼ぶサイトでは ACF が無い瞬間に全ページが 500 になる（WP-CLI も動かなくなる）
 - 中に WYSIWYG など SC が持たない型があるリピーター・Flexible Content は飛ばす（scan で確認）
 
 ## ロードマップ
