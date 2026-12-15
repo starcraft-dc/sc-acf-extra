@@ -318,7 +318,9 @@ class SC_ACF_Flexible extends acf_field {
 					// Row keys must be sub-field KEYS so ACF's get_sub_field()
 					// internal lookup ($row[$sub_field['key']]) succeeds.
 					// format_value() later translates key -> name for templates.
-					$row[ $sub['key'] ] = acf_get_metadata( $post_id, $meta_key );
+					// acf_get_value() like ACF Pro: a missing value falls back
+					// to the sub-field's default_value.
+					$row[ $sub['key'] ] = acf_get_value( $post_id, array_merge( acf_validate_field( $sub ), array( 'name' => $meta_key ) ) );
 				}
 			}
 			$rows[] = $row;

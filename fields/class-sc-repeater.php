@@ -348,12 +348,11 @@ class SC_ACF_Repeater extends acf_field {
 			foreach ( $field['sub_fields'] as $sub ) {
 				$meta_key            = "{$field['name']}_{$i}_{$sub['name']}";
 				// Keyed by sub-field KEY so ACF's get_sub_field() lookup matches.
-				if ( self::is_nestable( $sub ) ) {
-					// Let the nested type load its own rows / children.
-					$row[ $sub['key'] ] = acf_get_value( $post_id, array_merge( self::validate_deep( $sub ), array( 'name' => $meta_key ) ) );
-				} else {
-					$row[ $sub['key'] ] = acf_get_metadata( $post_id, $meta_key );
-				}
+				// Read through acf_get_value() like ACF Pro does: a nested type
+				// loads its own rows, and a missing value falls back to the
+				// sub-field's default_value (a field added after rows were saved).
+				$sub_field          = self::is_nestable( $sub ) ? self::validate_deep( $sub ) : acf_validate_field( $sub );
+				$row[ $sub['key'] ] = acf_get_value( $post_id, array_merge( $sub_field, array( 'name' => $meta_key ) ) );
 			}
 			$rows[] = $row;
 		}
