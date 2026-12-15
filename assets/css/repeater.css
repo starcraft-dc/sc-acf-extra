@@ -242,7 +242,8 @@
 .sc-sub-fields-row[data-type="checkbox"] > td > .sc-sub-fields-opts[data-for="checkbox"],
 .sc-sub-fields-row[data-type="select"] > td > .sc-sub-fields-opts[data-for="select"],
 .sc-sub-fields-row[data-type="true_false"] > td > .sc-sub-fields-opts[data-for="true_false"],
-.sc-sub-fields-row[data-type="post_object"] > td > .sc-sub-fields-opts[data-for="post_object"] {
+.sc-sub-fields-row[data-type="post_object"] > td > .sc-sub-fields-opts[data-for="post_object"],
+.sc-sub-fields-row[data-type="wysiwyg"] > td > .sc-sub-fields-opts[data-for="wysiwyg"] {
 	display: block;
 }
 
