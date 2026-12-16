@@ -49,6 +49,7 @@ trait SC_Sub_Fields_UI {
 			'true_false'  => __( '真/偽 (true_false)', 'sc-acf-extra' ),
 			'post_object' => __( '投稿オブジェクト', 'sc-acf-extra' ),
 			'wysiwyg'     => __( 'WYSIWYG エディタ', 'sc-acf-extra' ),
+			'color_picker' => __( 'カラーピッカー', 'sc-acf-extra' ),
 		);
 	}
 
@@ -102,6 +103,11 @@ trait SC_Sub_Fields_UI {
 				'toolbar'       => 'full',
 				'media_upload'  => 1,
 				'delay'         => 0,
+			),
+			'color_picker' => array(
+				'default_value'  => '',
+				'enable_opacity' => 0,
+				'return_format'  => 'string',
 			),
 		);
 	}
@@ -367,6 +373,17 @@ trait SC_Sub_Fields_UI {
 					<?php $this->sc_render_option_checkbox( "{$n}[delay]", $o['delay'], __( 'クリックするまでエディタを読み込まない', 'sc-acf-extra' ) ); ?>
 				<?php endif; ?>
 
+				<?php if ( 'color_picker' === $opt_type ) : ?>
+					<label class="sc-sub-fields-inline-label"><?php esc_html_e( '初期値（例：#FFFFFF）', 'sc-acf-extra' ); ?></label>
+					<input type="text" name="<?php echo esc_attr( "{$n}[default_value]" ); ?>" value="<?php echo esc_attr( (string) $o['default_value'] ); ?>" />
+					<label class="sc-sub-fields-inline-label"><?php esc_html_e( '出力', 'sc-acf-extra' ); ?>:</label>
+					<?php $this->sc_render_option_select( "{$n}[return_format]", $o['return_format'], array(
+						'string' => __( '色コード (文字列)', 'sc-acf-extra' ),
+						'array'  => __( 'RGBA (配列)', 'sc-acf-extra' ),
+					) ); ?>
+					<?php $this->sc_render_option_checkbox( "{$n}[enable_opacity]", $o['enable_opacity'], __( '透明度を選べる', 'sc-acf-extra' ) ); ?>
+				<?php endif; ?>
+
 				<?php if ( isset( $opt_defaults['multiple'] ) ) : ?>
 					<?php $this->sc_render_option_checkbox( "{$n}[multiple]", $o['multiple'], __( '複数選べる', 'sc-acf-extra' ) ); ?>
 				<?php endif; ?>
@@ -440,7 +457,7 @@ trait SC_Sub_Fields_UI {
 			$sub[ $k ] = array_key_exists( $k, $o ) ? $o[ $k ] : ( $sub[ $k ] ?? $default );
 		}
 
-		foreach ( array( 'multiple', 'allow_null', 'ui', 'media_upload', 'delay' ) as $flag ) {
+		foreach ( array( 'multiple', 'allow_null', 'ui', 'media_upload', 'delay', 'enable_opacity' ) as $flag ) {
 			if ( isset( $opt_defaults[ $flag ] ) ) {
 				$sub[ $flag ] = (int) ! empty( $sub[ $flag ] );
 			}
@@ -449,7 +466,12 @@ trait SC_Sub_Fields_UI {
 			$sub['layout'] = $opt_defaults['layout'];
 		}
 		if ( isset( $opt_defaults['return_format'] ) ) {
-			$return_formats = 'post_object' === $sub['type'] ? array( 'object', 'id' ) : array( 'value', 'label', 'array' );
+			$return_formats = array( 'value', 'label', 'array' );
+			if ( 'post_object' === $sub['type'] ) {
+				$return_formats = array( 'object', 'id' );
+			} elseif ( 'color_picker' === $sub['type'] ) {
+				$return_formats = array( 'string', 'array' );
+			}
 			if ( ! in_array( $sub['return_format'], $return_formats, true ) ) {
 				$sub['return_format'] = $opt_defaults['return_format'];
 			}
@@ -466,6 +488,9 @@ trait SC_Sub_Fields_UI {
 				$sub['tabs']          = in_array( $sub['tabs'], array( 'all', 'visual', 'text' ), true ) ? $sub['tabs'] : 'all';
 				$sub['toolbar']       = in_array( $sub['toolbar'], array( 'full', 'basic' ), true ) ? $sub['toolbar'] : 'full';
 				$sub['default_value'] = is_string( $sub['default_value'] ) ? $sub['default_value'] : '';
+				break;
+			case 'color_picker':
+				$sub['default_value'] = is_string( $sub['default_value'] ) ? trim( $sub['default_value'] ) : '';
 				break;
 			case 'post_object':
 				$sub['post_type'] = array_values( array_filter( array_map( 'strval', (array) $sub['post_type'] ) ) );
