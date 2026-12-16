@@ -35,7 +35,7 @@ class SC_ACF_CLI extends WP_CLI_Command {
 	/**
 	 * Sub-field types SC Repeater can hold (nested repeater becomes sc_repeater).
 	 */
-	const SUPPORTED = array( 'text', 'textarea', 'url', 'number', 'image', 'radio', 'checkbox', 'select', 'true_false', 'post_object', 'wysiwyg', 'group', 'repeater' );
+	const SUPPORTED = array( 'text', 'textarea', 'url', 'number', 'image', 'radio', 'checkbox', 'select', 'true_false', 'post_object', 'wysiwyg', 'color_picker', 'group', 'repeater' );
 
 	/**
 	 * Settings that only belong to a stored field post, or to Pro's repeater UI.

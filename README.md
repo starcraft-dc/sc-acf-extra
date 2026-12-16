@@ -142,13 +142,15 @@ ACF 標準の `have_rows()` / `the_sub_field()` / `get_row_layout()` がその�
 
 ## サポートされているサブフィールドタイプ
 
-text / textarea / url / number / image / radio / checkbox / select / true_false / post_object / wysiwyg（radio〜post_object は v0.7.0、wysiwyg は v0.9.0）
+text / textarea / url / number / image / radio / checkbox / select / true_false / post_object / wysiwyg / color_picker（radio〜post_object は v0.7.0、wysiwyg は v0.9.0、color_picker は v0.11.0）
 
 SC Repeater のサブフィールドには、加えて **リピーター (入れ子)** と **グループ** も置けます (v0.6.5)。保存形式は ACF Pro の入れ子 Repeater / Repeater 内 Group と同じです。SC Flexible Content のレイアウト内にも、リピーター (入れ子)・グループを置けます (v0.10.0)。行ごとの「非表示」は ACF Pro 6.5+ の「レイアウトを無効化」と同じメタ (`_<name>_layout_meta`) を使います。
 
 > ラジオ・チェックボックス・セレクトは `choices` / `default_value` / `return_format` (`value` / `label` / `array`)、ラジオ・チェックボックスは `layout` (`horizontal` / `vertical`)、セレクトは `multiple` / `allow_null` / `ui`、真/偽は `message` / `default_value` / `ui`、投稿オブジェクトは `post_type` / `return_format` (`object` / `id`) / `multiple` / `allow_null` を指定可（キーは ACF の各フィールドと同じ）。
 
 > WYSIWYG は `tabs` (`all` / `visual` / `text`) / `toolbar` (`full` / `basic`) / `media_upload` / `delay` を指定可。
+
+> カラーピッカーは `default_value` / `enable_opacity` / `return_format` (`string` / `array`) を指定可。
 
 > 画像は `return_format` (`array` / `url` / `id`)、テキストエリアは `new_lines` (`wpautop` / `br` / なし) を指定可。
 
