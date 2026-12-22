@@ -4,7 +4,7 @@ Tags: acf, advanced-custom-fields, repeater, custom-fields
 Requires at least: 5.8
 Tested up to: 6.5
 Requires PHP: 7.4
-Stable tag: 0.11.0
+Stable tag: 0.11.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ starcraft-n が制作・運用する WordPress 案件のために作られた、
 3. ACF (無料版) が有効化されていることを確認してください。
 
 == Changelog ==
+
+= 0.11.1 =
+* Fix: ラジオボタンが入ったリピーターの行をドラッグで並べ替えて保存すると、動かした行のラジオボタンの値が空になっていた。フレキシブルの ↑↓ を続けて押したとき、入れ子のリピーターに行を足したときも同じことが起きていた。
 
 = 0.11.0 =
 * New: リピーター・フレキシブルのサブフィールドに「カラーピッカー」を追加（初期値・出力・透明度を設定できる）。保存形式は ACF Pro と同じ。`wp sc-acf convert` でも、カラーピッカーが入ったリピーター・フレキシブルコンテンツを変換できる。
