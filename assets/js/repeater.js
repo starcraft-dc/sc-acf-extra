@@ -25,6 +25,17 @@
 	// Matches either a real numeric index or the template placeholder in either case.
 	var INDEX_TOKEN = '(?:\\d+|__INDEX__|__index__)';
 
+	// Two checked radios with the same name cannot coexist in one form: the
+	// browser silently unchecks one of them. Names do collide for a moment while
+	// rows are renumbered one by one, or when a row is inserted from a template
+	// with an outdated index. Remember what was checked and put it back once
+	// every name is unique again.
+	function keepRadios($scope, change) {
+		var $checked = $scope.find('input[type="radio"]:checked');
+		change();
+		$checked.prop('checked', true);
+	}
+
 	function reindex($wrapper) {
 		var prefix = $wrapper.attr('data-input-prefix');
 		if (!prefix) return;
@@ -71,7 +82,8 @@
 		var $flex = $wrapper.closest('.sc-flexible');
 		if ($flex.length) $flex.trigger('sc-flexible-reindex');
 		var $outer = $wrapper.parents('.sc-repeater');
-		reindex($outer.length ? $outer.last() : $wrapper);
+		var $target = $outer.length ? $outer.last() : $wrapper;
+		keepRadios($target, function () { reindex($target); });
 	}
 
 	function rowCount($wrapper) {
@@ -87,8 +99,10 @@
 		var template = $wrapper.find('> .sc-repeater-row-template').html();
 		var nextIndex = rowCount($wrapper);
 		var html = template.replace(/__INDEX__/gi, nextIndex);
-		$wrapper.find('> .sc-repeater-table > tbody').append(html);
-		reindexAll($wrapper);
+		keepRadios($wrapper.closest('form'), function () {
+			$wrapper.find('> .sc-repeater-table > tbody').append(html);
+			reindexAll($wrapper);
+		});
 
 		// Let ACF wire up any complex sub-field types (image, select2, etc).
 		if (typeof acf !== 'undefined' && acf.do_action) {
@@ -126,6 +140,9 @@
 				// and (worse) wp.media / select2 bindings that key off `#id`.
 				// Strip ids on the helper — they only need to exist on the live row.
 				$helper.find('[id]').addBack('[id]').removeAttr('id');
+				// Same for names: a checked radio in the helper would uncheck the
+				// one in the live row, and the value would be saved as empty.
+				$helper.find('[name]').removeAttr('name');
 				$helper.children().each(function (i) {
 					$(this).width($orig.children().eq(i).width());
 				});

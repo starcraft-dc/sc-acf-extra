@@ -21,7 +21,22 @@
 	// Matches either a real numeric index or the template placeholder in either case.
 	var INDEX_TOKEN = '(?:\\d+|__INDEX__|__index__)';
 
+	// Two checked radios with the same name cannot coexist in one form: the
+	// browser silently unchecks one of them. Names do collide for a moment while
+	// rows are renumbered one by one, or when a row is inserted from a template
+	// with an outdated index. Remember what was checked and put it back once
+	// every name is unique again.
+	function keepRadios($scope, change) {
+		var $checked = $scope.find('input[type="radio"]:checked');
+		change();
+		$checked.prop('checked', true);
+	}
+
 	function reindex($wrapper) {
+		keepRadios($wrapper, function () { renumber($wrapper); });
+	}
+
+	function renumber($wrapper) {
 		var prefix = $wrapper.attr('data-input-prefix');
 		if (!prefix) return;
 		// `name` form: acf[field_xxx][0][field_yyy]
@@ -73,8 +88,10 @@
 		var nextIndex = $wrapper.find('> .sc-flexible-instances > .sc-flexible-instance').length;
 		var html = $template.html().replace(/__INDEX__/gi, nextIndex);
 		var $newInst = $(html);
-		$wrapper.find('> .sc-flexible-instances').append($newInst);
-		reindex($wrapper);
+		keepRadios($wrapper.closest('form'), function () {
+			$wrapper.find('> .sc-flexible-instances').append($newInst);
+			reindex($wrapper);
+		});
 		$select.val('');
 
 		// Let ACF wire up any complex sub-field types (image, select2 etc.).
